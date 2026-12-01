@@ -129,7 +129,7 @@ import {initializeAppCheck,ReCaptchaEnterpriseProvider} from 'https://www.gstati
 import {getAI,getGenerativeModel,GoogleAIBackend} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-ai.js';
 import {getStorage,ref,uploadBytes,getBlob,deleteObject} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-storage.js';
 const app=initializeApp({"apiKey":"AIzaSyDmkioVK9XKo2LJhN8EysPULxIpX81URR4","authDomain":"aiai-f4c2a.firebaseapp.com","projectId":"aiai-f4c2a","storageBucket":"aiai-f4c2a.firebasestorage.app","messagingSenderId":"815268198210","appId":"1:815268198210:web:214f510503e602327afadb"}),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app);
-initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider('6Lcs_DsuAAAACKCR42M79vEjjuJfZa-K4pwz3uC'),isTokenAutoRefreshEnabled:true});
+initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider('6Lcs_DsuAAAAACKCR42M79vEjjuJfZa-K4pwz3uC'),isTokenAutoRefreshEnabled:true});
 const getModel=()=>getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model:'gemini-3.5-flash',systemInstruction:'אתה עוזר לימוד תורני. ענה בעברית, אל תמציא מקורות וציין אי ודאות.'});
 const gate=document.querySelector('#authGate'), msg=document.querySelector('#authMessage');let ready=false,uid=null,queue=Promise.resolve();
 const showError=e=>{msg.textContent=e.message||String(e)};
