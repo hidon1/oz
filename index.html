@@ -140,8 +140,8 @@ import {getFirestore,doc,getDoc,setDoc,runTransaction} from 'https://www.gstatic
 import {initializeAppCheck,ReCaptchaEnterpriseProvider} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app-check.js';
 import {getAI,getGenerativeModel,GoogleAIBackend} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-ai.js';
 import {getStorage,ref,uploadBytes,getBlob,deleteObject} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-storage.js';
-const app=initializeApp({"apiKey":"AIzaSyDmkioVK9XKo2LJhN8EysPULxIpX81URR4","authDomain":"aiai-f4c2a.firebaseapp.com","projectId":"aiai-f4c2a","storageBucket":"aiai-f4c2a.firebasestorage.app","messagingSenderId":"815268198210","appId":"1:815268198210:web:214f510503e602327afadb"}),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app);
-initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider('6Lcs_DsuAAAAACKCR42M79vEjjuJfZa-K4pwz3uC'),isTokenAutoRefreshEnabled:true});
+const app=initializeApp({"apiKey":"AIzaSyB0s1CgUFKxB5jjjfV70nzRv6zInfljr7U","authDomain":"ozer-9b82c.firebaseapp.com","projectId":"ozer-9b82c","storageBucket":"ozer-9b82c.firebasestorage.app","messagingSenderId":"248442313594","appId":"1:248442313594:web:d2179565382aa2672f14c3"}),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app);
+// App Check must be registered for the new Firebase project before initialization.
 const getModel=()=>getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model:'gemini-3.5-flash-lite',generationConfig:{maxOutputTokens:650},systemInstruction:'אתה עוזר לימוד תורני בסגנון ישיבתי. ענה בקצרה ובדיוק; אל תמציא מקורות; ציין אי ודאות. היצמד לבקשת המשתמש.'});
 const gate=document.querySelector('#authGate'), msg=document.querySelector('#authMessage');let ready=false,uid=null,queue=Promise.resolve();
 const showError=e=>{msg.textContent=e.message||String(e)};
