@@ -1,14 +1,14 @@
 # חיבור עוז ל־Firebase 1234
 
-פרויקט `project-124056294089354005`, אתר `https://hidon1.github.io/oz/`. אפליקציית Android טוענת את האתר, ולכן שינויי הממשק והעיבוד מתעדכנים מאותו מקום. להפעלת חשבון באפליקציה: Authentication → Sign-in method → Email/Password; בדפדפן ניתן גם Google אם הספק מופעל והדומיין `hidon1.github.io` מורשה. App Check משתמש במפתח reCAPTCHA Enterprise ציבורי בלבד.
+פרויקט `project-124056294089354005`, אתר `https://hidon1.github.io/oz/`. אפליקציית Android טוענת את האתר, ולכן שינויי הממשק והעיבוד מתעדכנים מאותו מקום. להפעלת חשבון באפליקציה: Authentication → Sign-in method → Email/Password; גישה לענן דורשת דוא״ל מאומת. בדפדפן ניתן גם Google אם הספק מופעל והדומיין `hidon1.github.io` מורשה. App Check משתמש במפתח reCAPTCHA Enterprise ציבורי בלבד.
 
 ## Firestore: רשימת קבצים פרטית
 בתוך `match /databases/{database}/documents` הוסף את הבלוק הבא ליד הכללים הקיימים. **אין להחליף את כל הכללים של הפרויקט.** ודא שאין כלל רחב יותר שמתיר גישה לנתיב; כללי Firebase חופפים מתירים גישה אם אחד מהם מתיר.
 
 ```
 match /ozUsers/{uid}/files/{fileId} {
-  allow get, list: if request.auth != null && request.auth.uid == uid;
-  allow create: if request.auth != null && request.auth.uid == uid
+  allow get, list: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
+  allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
     && request.resource.data.keys().hasAll(['name', 'size', 'contentType', 'createdAt'])
     && request.resource.data.keys().hasOnly(['name', 'size', 'contentType', 'createdAt'])
     && request.resource.data.name is string
@@ -28,8 +28,8 @@ match /ozUsers/{uid}/files/{fileId} {
 
 ```
 match /ozUsers/{uid}/files/{fileId} {
-  allow get, delete: if request.auth != null && request.auth.uid == uid;
-  allow create: if request.auth != null && request.auth.uid == uid
+  allow get, delete: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
+  allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
     && request.resource.size > 0
     && request.resource.size <= 20 * 1024 * 1024
     && request.resource.contentType != null
