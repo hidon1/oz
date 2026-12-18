@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+    match /accounts/{uid}/business/{name} {
+      allow read, create, update: if owner(uid) && name in ['state', 'chats'];
+    }
+    match /accounts/{uid}/documentIndex/{documentId} {
+      allow read, create, update, delete: if owner(uid);
+    }
+
+    // Oz: private searchable file metadata.
+    match /ozUsers/{uid}/files/{fileId} {
+      function validIndex() {
+        let entry = request.resource.data;
+        let fields = ['name','size','contentType','blobId','terms','indexedText','createdAt','updatedAt'];
+        return entry.keys().hasAll(fields) && entry.keys().hasOnly(fields)
+          && entry.name is string && entry.name.size() > 0 && entry.name.size() <= 255
+          && entry.size is int && entry.size > 0 && entry.size <= 20 * 1024 * 1024
+          && entry.contentType is string && entry.contentType.size() <= 100
+          && entry.blobId is string && entry.blobId.matches('[A-Za-z0-9-]{15,85}')
+          && entry.terms is list && entry.terms.size() <= 400
+          && entry.indexedText is bool && entry.createdAt is timestamp
+          && entry.updatedAt == request.time;
+      }
+      allow get, list, delete: if owner(uid);
+      allow create: if owner(uid) && validIndex() && request.resource.data.createdAt == request.time;
+      allow update: if owner(uid) && validIndex()
+        && (resource.data.createdAt == request.resource.data.createdAt);
+    }
+
+    // Oz: activity unique per operation; client cannot alter existing records.
+    match /ozUsers/{uid}/activity/{revision} {
+      allow get, list: if owner(uid);
+      allow create: if owner(uid)
+        && revision.matches('[A-Za-z0-9-]{36}')
+        && request.resource.data.keys().hasAll(['fileId','action','name','at'])
+        && request.resource.data.keys().hasOnly(['fileId','action','name','at'])
+        && request.resource.data.fileId is string
+        && request.resource.data.fileId.matches('[A-Za-z0-9-]{15,45}')
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 255
+        && request.resource.data.action in ['upload','update','rename','delete']
+        && request.resource.data.at == request.time;
+    }
+  }
+}
