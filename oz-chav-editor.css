@@ -1,0 +1,52 @@
+@media screen {
+  .oz-chav-mode .modal {width:min(850px,calc(100vw - 20px));max-height:calc(100dvh - 24px);}
+  .oz-chav-mode .modal-head {justify-content:space-between;align-items:center;padding:9px clamp(12px,3vw,22px);}
+  .oz-chav-mode .modal-head strong {flex:1 1 auto;font-size:1.02em;}
+  .oz-chav-mode .modal-head :is(#copyText,#deleteDoc,#editDoc),.oz-chav-mode .pdf-tools {display:none;}
+  .oz-chav-mode .pdf-body {background:var(--bg);padding:clamp(9px,2.7vw,20px);}
+  .oz-chav-editor {max-inline-size:780px;margin-inline:auto;display:grid;gap:9px;min-inline-size:0;}
+  .oz-chav-header {display:flex;gap:7px;align-items:stretch;min-inline-size:0;}
+  .oz-chav-editor :is(input,button,select,summary) {
+    font:inherit;font-size:.875rem;min-block-size:44px;border:1px solid var(--line);border-radius:10px;
+    background:var(--paper);color:var(--ink);padding:6px 9px;
+  }
+  .oz-chav-title {flex:1;min-inline-size:0;font-weight:700!important;}
+  .oz-chav-editor .oz-chav-save {background:var(--oz-accent);border-color:var(--oz-accent);color:#fff;font-weight:700;white-space:nowrap;padding-inline:12px;}
+  .oz-chav-tools {min-inline-size:0;display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;padding:6px;border:1px solid var(--line);border-radius:13px;background:var(--paper);}
+  .oz-chav-primary {display:flex;flex-wrap:wrap;align-items:center;gap:5px;}
+  .oz-chav-primary select {min-inline-size:108px;}
+  .oz-chav-primary .oz-chav-bold {min-inline-size:42px;font-size:1.05rem;font-weight:900;}
+  .oz-chav-primary button[aria-pressed=true] {border-color:var(--oz-accent);background:var(--oz-soft);}
+  .oz-chav-layout {flex:1;min-inline-size:0;}
+  .oz-chav-layout summary {inline-size:max-content;max-inline-size:100%;cursor:pointer;}
+  .oz-chav-layout[open] {flex:1 1 100%;}
+  .oz-chav-settings {display:flex;flex-wrap:wrap;gap:6px;padding-block-start:7px;}
+  .oz-chav-writing.chav-preview {
+    position:relative;width:100%;max-width:none;margin:0;min-block-size:clamp(275px,53dvh,575px);
+    padding:clamp(14px,4vw,35px);background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:15px;
+    outline-offset:-2px;line-height:1.75;overflow-wrap:anywhere;
+  }
+  .oz-chav-writing.oz-chav-is-empty::before {content:attr(data-placeholder);position:absolute;inset-inline-start:clamp(14px,4vw,35px);color:var(--muted);pointer-events:none;}
+  :is(.oz-chav-writing,[data-oz-chav-reader]) :is(h1,h2) {line-height:1.26;margin:.56em 0 .28em;font-weight:800;letter-spacing:-.027em;overflow-wrap:anywhere;}
+  :is(.oz-chav-writing,[data-oz-chav-reader]) h1 {font-size:1.94em;}
+  :is(.oz-chav-writing,[data-oz-chav-reader]) h2 {font-size:1.42em;}
+  :is(.oz-chav-writing,[data-oz-chav-reader]) p {margin:0 0 .6em;white-space:pre-wrap;}
+  :is(.oz-chav-writing,[data-oz-chav-reader]) ol {margin:.4em 0 .7em;padding-inline-start:1.7em;}
+  [data-oz-chav-reader] {direction:rtl;text-align:start;line-height:1.75;overflow-wrap:anywhere;}
+  @media(max-width:470px) {
+    .oz-chav-layout {flex:1 0 100%;}
+    .oz-chav-primary {flex:1;gap:4px;}
+    .oz-chav-primary select {flex:1;min-inline-size:102px;}
+  }
+}
+@media print {
+  body:has(.oz-chav-mode) :is(.modal-back,.modal,.pdf-body,.oz-chav-editor) {display:block!important;position:static!important;max-height:none!important;max-width:none!important;width:auto!important;overflow:visible!important;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;}
+  .oz-chav-writing.chav-preview {position:absolute!important;inset:0;max-width:none!important;min-height:0;overflow:visible;outline:0;box-shadow:none!important;column-count:var(--print-columns,1)!important;}
+  .oz-chav-writing :is(h1,h2) {break-after:avoid;column-span:all;}
+  .oz-chav-mode .oz-chav-writing.oz-chav-is-empty::before {content:none;}
+}
+@media print {
+  body:has(.oz-chav-mode) > :not(.modal-back) {display:none!important;}
+  .oz-chav-mode :is(.modal-head,.oz-chav-header,.oz-chav-tools,.oz-document-find,.pdf-tools) {display:none!important;}
+  .oz-chav-mode .oz-chav-writing.chav-preview {position:static!important;inset:auto;width:auto;margin:0;background:#fff;color:#111;line-height:1.72;}
+}

@@ -37,6 +37,7 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
 .chat-attachments{display:flex;flex-wrap:wrap;gap:6px;padding:7px 12px;position:relative}.chat-attachments .select-btn{font-size:12px;padding:6px 9px;min-height:30px}.chat-attached-list{display:flex;flex-wrap:wrap;gap:5px;width:100%}.chat-attachment-chip{border:1px solid var(--line);border-radius:9px;padding:4px 7px;font-size:12px}.chat-attachment-chip button{border:0;background:none;color:inherit;cursor:pointer}.chat-library-picker{position:absolute;bottom:100%;right:8px;left:8px;max-height:220px;overflow:auto;z-index:12;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:5px}</style>
   <link rel="stylesheet" href="./oz-responsive.css">
   <link rel="stylesheet" href="./oz-design.css?v=cloud-library-2">
+  <link rel="stylesheet" href="./oz-chav-editor.css?v=1">
 </head>
 <body>
   <div class="app">
@@ -195,16 +196,16 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
     function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function formatSize(n){return n<1024*1024?`${Math.max(1,Math.round(n/1024))} KB`:`${(n/1024/1024).toFixed(1)} MB`}
     let releasePdfView=null;
     function resetPdfView(){if(releasePdfView){releasePdfView();releasePdfView=null}}
-    function closeDoc(){resetPdfView();state.currentDoc=null;$('#pdfModal').style.display='none'}
+    function closeDoc(){resetPdfView();state.currentDoc=null;const modal=$('#pdfModal');modal.style.display='none';modal.classList.remove('oz-chav-mode')}
     function isPdf(f){return f?.type==='application/pdf'||/\.pdf$/i.test(f?.name||'')}
     function openDoc(id){
       const f=state.files.find(x=>x.id===id);if(!f)return;
       resetPdfView();state.currentDoc=f;
       $('#modalTitle').textContent=f.name;$('#docInfo').textContent=isPdf(f)?'PDF':'מסמך טקסט';
       $('#editDoc').disabled=isPdf(f);
-      const body=$('#pdfBody');body.replaceChildren();$('#pdfModal').style.display='grid';
+      const body=$('#pdfBody');body.replaceChildren();$('#pdfModal').classList.remove('oz-chav-mode');$('#pdfModal').style.display='grid';
       if(isPdf(f)){window.showLibraryPdf?.(f,body);return}
-      const page=document.createElement('article');page.className='pdf-page';page.textContent=f.text||'לא ניתן להציג תצוגה מקדימה לקובץ זה.';body.append(page)
+      const page=document.createElement('article');page.className='pdf-page';if(window.ozChavEditor&&(f.type==='text/plain'||/\.(txt|md)$/i.test(f.name))&&f.text){page.dataset.ozChavReader='';window.ozChavEditor.renderInto(page,f.text)}else page.textContent=f.text||'לא ניתן להציג תצוגה מקדימה לקובץ זה.';body.append(page)
     }
     $('#closeModal').onclick=closeDoc;$('#pdfModal').onclick=e=>{if(e.target.id==='pdfModal')closeDoc()};
     $('#copyText').onclick=async()=>{if(!state.currentDoc)return;if(state.currentDoc.text){await navigator.clipboard.writeText(state.currentDoc.text);toast('הטקסט הועתק')}else if(isPdf(state.currentDoc))await window.copyLibraryPdfText?.(state.currentDoc);else toast('העתקת טקסט ב-PDF תלויה בתמיכת הדפדפן בקובץ')};
@@ -359,35 +360,41 @@ $('#chatAttachLibrary').onclick=()=>{if(!state.files.length){toast('אין קב�
  };
 function speak(t){if(!('speechSynthesis' in window)){toast('הקראה אינה נתמכת בדפדפן');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='he-IL';speechSynthesis.speak(u)}
 async function saveDocument(name,body,existing){try{await storeLocalFile(new File([body],name,{type:'text/plain'}),existing?.id);closeDoc();toast('החבורה נוספה לספרייה. מצב השמירה מופיע לידה.')}catch{toast('שמירת החבורה נכשלה בדפדפן')}}
-function editDocument(f){
+async function editDocument(f,initialText){
  if(f&&f.type!=='text/plain'&&!/\.(txt|md)$/i.test(f.name)){toast('עריכה ישירה זמינה לקובצי טקסט בלבד');return}
- resetPdfView();state.currentDoc=f||null;$('#editDoc').disabled=false;
- $('#modalTitle').textContent=f?.name||'חבורה חדשה';
- const body=$('#pdfBody');body.replaceChildren();
- const wrap=document.createElement('div');wrap.className='chav-editor';
- const title=document.createElement('input');title.className='select-btn';title.placeholder='שם החבורה';title.value=f?.name||'';
- const toolbar=document.createElement('div');toolbar.className='chav-toolbar';
- const area=document.createElement('textarea');area.className='editor-area';area.placeholder='התחל לכתוב את החבורה...';area.value=f?.text||'';
- const preview=document.createElement('div');preview.className='chav-preview single';preview.setAttribute('aria-label','תצוגת דף');
- const render=()=>{preview.replaceChildren();for(const line of area.value.split('\n')){const el=document.createElement(line.startsWith('## ')?'h2':line.startsWith('# ')?'h1':'p');const t=line.replace(/^#{1,2} /,'');const pieces=t.split(/(\*\*[^*]+\*\*)/g);for(const p of pieces){if(p.startsWith('**')&&p.endsWith('**')){const b=document.createElement('strong');b.textContent=p.slice(2,-2);el.append(b)}else el.append(document.createTextNode(p||' '))}preview.append(el)}};
- const insert=(before,after='')=>{const a=area.selectionStart,b=area.selectionEnd,v=area.value;area.value=v.slice(0,a)+before+v.slice(a,b)+after+v.slice(b);area.focus();area.setSelectionRange(a+before.length,b+before.length);render()};
- const add=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;toolbar.append(b)};
- add('כותרת ראשית',()=>insert('# '));add('כותרת משנה',()=>insert('## '));add('מודגש',()=>insert('**','**'));add('פסקה חדשה',()=>insert('\n\n'));
- const columns=document.createElement('select');columns.innerHTML='<option value="1">עמודה אחת</option><option value="2">שתי עמודות</option>';columns.onchange=()=>{preview.classList.toggle('single',columns.value==='1');preview.style.setProperty('--print-columns',columns.value)};toolbar.append(columns);
- const paper=document.createElement('select');paper.innerHTML='<option value="A4">A4</option><option value="A5">A5</option><option value="letter">Letter</option>';paper.onchange=()=>preview.dataset.paper=paper.value;toolbar.append(paper);
- const size=document.createElement('select');size.innerHTML='<option value="16">גופן רגיל</option><option value="14">גופן קטן</option><option value="18">גופן גדול</option><option value="20">גופן גדול מאוד</option>';size.onchange=()=>preview.style.fontSize=size.value+'px';toolbar.append(size);
- const align=document.createElement('select');align.innerHTML='<option value="right">יישור לימין</option><option value="justify">יישור לשני הצדדים</option><option value="center">מרכוז</option>';align.onchange=()=>preview.style.textAlign=align.value;toolbar.append(align);
- add('מספור פסקה',()=>insert('1. '));
- add('יצוא PDF / הדפסה',()=>window.print());
- const save=document.createElement('button');save.className='select-btn';save.textContent='שמירת חבורה';save.onclick=async()=>{if(!title.value.trim())return toast('יש להזין שם');await saveDocument(title.value.trim().replace(/\.txt$/i,'')+'.txt',area.value,f)};
- area.addEventListener('input',render);wrap.append(title,toolbar,area,preview,save);body.append(wrap);render();$('#pdfModal').style.display='grid'
+ if(!window.ozChavEditor){toast('עורך החבורות עדיין נטען. נסה שוב.');return}
+ let fullText=initialText??f?.text??'';
+ if(f&&initialText==null){
+   if((f.file?.size??f.size)>2*1024*1024){toast('הקובץ גדול מדי לעריכה ישירה. אפשר לקרוא אותו בלי לשנותו.');return}
+   try{
+     if(f.file instanceof Blob)fullText=await f.file.text();
+     else if(Number(f.size)>new Blob([fullText]).size)throw Error('incomplete');
+   }catch{toast('לא ניתן לקרוא את כל תוכן החבורה לעריכה. הקובץ לא שונה.');return}
+   if(state.currentDoc!==f)return;
+ }
+ resetPdfView();state.currentDoc=f||null;
+ $('#modalTitle').textContent=f?'עריכת חבורה':'חבורה חדשה';
+ const modal=$('#pdfModal'),body=$('#pdfBody');
+ body.replaceChildren(window.ozChavEditor.build({
+   name:(f?.name||'').replace(/\.(txt|md)$/i,''),
+   body:fullText,
+   onFind:()=>$('#findInDoc').click(),
+   onSave:async(name,text)=>{
+     if(!name){toast('יש להזין שם לחבורה.');return}
+     if(f?.cloudUid&&f.cloudUid!==ozActorUid){toast('החשבון השתנה. החבורה לא נשמרה.');return}
+     const ext=/\.md$/i.test(f?.name||'')?'.md':'.txt';
+     await saveDocument(/\.(txt|md)$/i.test(name)?name:name+ext,text,f);
+   }
+ }));
+ modal.classList.add('oz-chav-mode');modal.style.display='grid';
+ body.querySelector('.oz-chav-title').focus({preventScroll:true});
 }
 $('#libNew').onclick=()=>{state.currentDoc=null;editDocument(null)};
 $('#libUpload').onclick=()=>$('#fileInput').click();
 $('#libAI').onclick=()=>{openChat();$('#studyMode').value='write';$('#chatInput').value='עזור לי לכתוב חבורה בנושא '};
 $('#editDoc').onclick=()=>editDocument(state.currentDoc);
  $('#deleteDoc').onclick=async()=>{const item=state.currentDoc;if(!item||!confirm(item.cloudUid?'למחוק את הקובץ מהמכשיר ומהענן?':'למחוק את הקובץ מהמכשיר?'))return;try{await ozRemove(item);closeDoc();toast(item.cloudUid?'נמחק מהמכשיר. השינוי יסתנכרן לענן.':'הקובץ הוסר מהמכשיר.')}catch(error){toast(ozCloudError(error))}};
-$('#saveAnswer').onclick=()=>{const m=currentChat()?.messages.filter(m=>m.role==='assistant').at(-1);if(!m)return toast('אין תשובה לשמירה');state.currentDoc=null;editDocument(null);const area=$('.editor-area');area.value=m.text;area.dispatchEvent(new Event('input'))};
+$('#saveAnswer').onclick=()=>{const m=currentChat()?.messages.filter(m=>m.role==='assistant').at(-1);if(!m)return toast('אין תשובה לשמירה');state.currentDoc=null;editDocument(null,m.text)};
 $('#useDoc').onclick=()=>{const f=state.currentDoc;if(!f?.text)return toast('פתח תחילה חבורה עם טקסט');$('#studyMode').value='edit';chatSelectedFiles.set(f.id,f);showChatAttachments();$('#chatInput').value='עיין בחבורה '+f.name+' והצע דיוקים'};
 $('#readBtn').onclick=()=>{const m=currentChat()?.messages.filter(m=>m.role==='assistant').at(-1);if(m)speak(m.text)};
 $('#voiceBtn').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return toast('זיהוי דיבור אינו נתמך בדפדפן הזה');const r=new R();r.lang='he-IL';r.onresult=e=>{$('#chatInput').value=e.results[0][0].transcript;$('#studyMode').value='voice';$('#chatForm').requestSubmit()};r.onerror=e=>toast('שגיאת מיקרופון: '+e.error);try{r.start()}catch(e){toast(e.message)}};
@@ -415,7 +422,7 @@ async function ozGenerate(extract){if(ozBusy)return;ozBusy=true;oz('Extract').di
 oz('Extract').onclick=()=>ozGenerate(true);oz('Process').onclick=()=>ozGenerate(false);
 oz('Undo').onclick=()=>{const t=oz('Result').value;oz('Result').value=ozPrevious;ozPrevious=t};
 oz('Save').onclick=async()=>{try{const t=oz('Result').value;if(!t.trim())throw Error('אין תוצאה לשמירה');for(const f of ozFiles)if(!ozAutoSavedFiles.has(f))await storeLocalFile(f);if(oz('Original').value)await storeLocalFile(new File([oz('Original').value],'תמלול מקורי.txt',{type:'text/plain'}));await storeLocalFile(new File([t],'חבורה ערוכה.txt',{type:'text/plain'}));ozStatus('נוסף לספרייה. מצב השמירה מופיע ליד הקובץ.')}catch(e){ozStatus(e.message)}};
-oz('Editor').onclick=()=>{const t=oz('Result').value;if(!t.trim())return ozStatus('אין תוצאה');studio.close();editDocument(null);$('.editor-area').value=t;$('.editor-area').dispatchEvent(new Event('input'))};
+oz('Editor').onclick=()=>{const t=oz('Result').value;if(!t.trim())return ozStatus('אין תוצאה');studio.close();editDocument(null,t)};
 oz('Word').onclick=async()=>{try{const t=oz('Result').value;if(!t.trim())throw Error('אין תוצאה');const d=await import('https://cdn.jsdelivr.net/npm/docx@9.5.1/+esm');const doc=new d.Document({sections:[{properties:{},children:t.split('\n').map(line=>new d.Paragraph({bidirectional:true,alignment:d.AlignmentType.RIGHT,children:[new d.TextRun({text:line.replace(/^#{1,3} /,''),rightToLeft:true,bold:/^#/.test(line)})]}))}]});const blob=await d.Packer.toBlob(doc),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='חבורה.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(e){ozStatus(e.message)}};
 
 
@@ -926,6 +933,7 @@ ozLibrarySearch.onsubmit=e=>{e.preventDefault();void ozFindInLibrary(ozLibrarySe
 window.addEventListener("online",()=>void runOzSync());
 
 </script>
-<script defer src="./oz-document-find.js"></script>
+<script defer src="./oz-chav-editor.js?v=1"></script>
+<script defer src="./oz-document-find.js?v=visual-editor"></script>
 </body>
 </html>
