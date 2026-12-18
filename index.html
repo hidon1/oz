@@ -71,7 +71,10 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
             <div class="display-tools"><button type="button" id="fontDown" title="הקטנת טקסט">א− הקטנה</button><button type="button" id="fontUp" title="הגדלת טקסט">א+ הגדלה</button></div>
           </div></details>
         </nav></div><div class="crumb">סביבת לימוד <span style="padding:0 5px">/</span> <b id="crumbCurrent">ראשי</b></div></div><div class="top-actions"><button class="select-btn" id="localStatus">מצב מקומי</button></div></div>
-      <section class="welcome"><div><h1>שלום, וברוך הבא</h1><p>כל המקורות, הלימוד והכתיבה שלך במקום אחד.</p></div><div class="date" id="today"></div></section>
+      <nav class="oz-primary-nav" aria-label="סביבת הלימוד">
+        <a href="#home" data-oz-page="home" aria-current="page">בית</a><a href="#library" data-oz-page="library">ספרייה</a><a href="#chavurot" data-oz-page="chavurot">חבורות</a>
+      </nav>
+      <section class="welcome" id="ozHomeWelcome"><div><h1>שלום, וברוך הבא</h1><p>כל המקורות, הלימוד והכתיבה שלך במקום אחד.</p></div><div class="date" id="today"></div></section>
       <form class="searchbox" id="searchForm"><span style="align-self:center;color:#92968c;padding:0 8px;font-size:20px">⌕</span><input id="searchInput" placeholder="חפש בספרייה, במקורות או בחבורות שלך…" aria-label="חיפוש"><button>חיפוש</button></form>
       <div class="search-options"><span>חפש בתוך:</span><select id="searchScope"><option value="private">הספרייה הפרטית שלי</option><option value="general">המאגר הכללי</option><option value="all">כל המאגרים</option></select><span>·</span><button class="text-btn" id="webSearch">חיפוש באינטרנט</button></div>
       <div class="section-head"><h2>כניסה מהירה</h2><button class="text-btn" id="customizeBtn">התאמה אישית</button></div>
@@ -82,7 +85,19 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
         <button class="quick-card" data-action="assistant"><div class="quick-icon">✧</div><b>שאל את העוזר</b><small>עזרה מתוך המקורות שלך</small></button>
       </section>
       <div class="lower-grid" id="ozLibrarySection">
-        <section class="panel"><div class="panel-head"><h2>החבורות והקבצים שלי</h2><button class="text-btn" id="allDocs">לספרייה שלי ←</button></div><div class="doc-list" id="docList"><div class="empty-note">הספרייה שלך עדיין ריקה.<br>העלה PDF או מסמך כדי להתחיל לבנות את מאגר הלימוד הפרטי שלך.</div></div></section>
+        <section class="panel oz-main-panel" aria-labelledby="ozSectionTitle">
+          <header class="oz-view-head">
+            <div><h2 id="ozSectionTitle" tabindex="-1">נוספו לאחרונה</h2><p id="ozSectionHelp" hidden></p></div>
+            <div class="oz-view-actions">
+              <button class="select-btn oz-view-action oz-view-primary" type="button" id="ozViewWrite">＋ חבורה חדשה</button>
+              <button class="select-btn oz-view-action" type="button" id="ozViewUpload">↑ העלאת קובץ</button>
+              <button class="select-btn oz-view-action" type="button" id="ozViewCloud" hidden>ספרייה בענן</button>
+            </div>
+          </header>
+          <div id="ozViewSearch"></div>
+          <div class="doc-list" id="docList"></div>
+          <a class="text-btn oz-view-library-link" href="#library" id="allDocs" data-oz-page="library">לכל הקבצים בספרייה ←</a>
+        </section>
         <section class="panel assistant-panel"><div class="assistant-mark">✧</div><h3>העוזר האישי שלך</h3><p>עוזר ללימוד, לחיפוש מקורות ולכתיבת חבורות על בסיס הספרייה הפרטית והמאגר הכללי.</p><div class="prompt-list"><button class="prompt">איפה דנים הראשונים בסוגיית כבתה זקוק לה?</button><button class="prompt">סכם לי את המקור שהעליתי</button><button class="prompt">עזור לי לארגן מראה מקומות לחבורה</button></div><button class="select-btn" id="askAssistant" style="margin-top:13px;width:100%;color:var(--green)">פתיחת העוזר האישי</button></section>
       </div>
     </main>
@@ -105,13 +120,43 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
     function toast(msg){const t=$('#toast');t.textContent=msg;t.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display='none',3000)}
     const ozMenu=$('#menuPop'), ozMenuToggle=$('#hamburgerBtn');
     function setOzMenu(open,restore=false){ozMenu.classList.toggle('open',open);ozMenuToggle.setAttribute('aria-expanded',String(open));ozMenuToggle.setAttribute('aria-label',open?'סגירת תפריט':'פתיחת תפריט');if(restore)ozMenuToggle.focus()}
-    function navTo(name){
-      $('#crumbCurrent').textContent=name;
-      setOzMenu(false);
-      if(name==='העוזר האישי'){openChat();return}
-      if(name==='ראשי'){window.scrollTo({top:0});return}
-      if(name==='הספרייה שלי'||name==='החבורות שלי')$('#ozLibrarySection').scrollIntoView({block:'start'});
+    const ozPageNames={home:'ראשי',library:'הספרייה שלי',chavurot:'החבורות שלי'};
+    const ozPages={
+      home:{heading:'נוספו לאחרונה',empty:'עוד אין קבצים או חבורות. אפשר להתחיל בכתיבת חבורה או בהעלאת קובץ.'},
+      library:{heading:'הספרייה שלי',help:'חיפוש לפי שם או תוכן. לקבצים שנשמרו בחשבון, פתח את ספריית הענן.',empty:'עוד אין קבצים במכשיר הזה.'},
+      chavurot:{heading:'החבורות שלי',help:'החבורות ומסמכי הטקסט שזמינים לעריכה במכשיר הזה.',empty:'עוד אין חבורות במכשיר הזה. אפשר לפתוח חבורה חדשה ולהתחיל לכתוב.'}
+    };
+    let ozPage='home';
+    function ozReadPage(){const page=location.hash.slice(1);return ['home','library','chavurot'].includes(page)?page:'home'}
+    function ozSetPage(page,{focus=false,history=false}={}){
+      ozPage=page;
+      if(history&&ozReadPage()!==page)window.history.pushState(null,'','#'+page);
+      const view=ozPages[page], home=page==='home', library=page==='library';
+      $('#crumbCurrent').textContent=ozPageNames[page];
+      $('#ozHomeWelcome').hidden=!home;
+      $('#ozSectionTitle').textContent=view.heading;
+      $('#ozSectionHelp').textContent=view.help||'';
+      $('#ozSectionHelp').hidden=!view.help;
+      $('#ozViewSearch').hidden=!library;
+      $('#ozViewWrite').hidden=library;
+      $('#ozViewUpload').hidden=page==='chavurot';
+      $('#ozViewUpload').classList.toggle('oz-view-primary',library);
+      $('#ozViewCloud').hidden=!library;
+      $('#allDocs').hidden=!home;
+      $$('.oz-primary-nav [data-oz-page]').forEach(link=>{if(link.dataset.ozPage===page)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')});
+      renderDocs();
+      if(focus){window.scrollTo({top:0});$('#ozSectionTitle').focus({preventScroll:true})}
     }
+    function navTo(name,focus=true){
+      const page=Object.keys(ozPageNames).find(key=>ozPageNames[key]===name);
+      if(!page)return;
+      setOzMenu(false);
+      ozSetPage(page,{focus,history:true});
+    }
+    $$('[data-oz-page]').forEach(link=>link.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return;e.preventDefault();ozSetPage(link.dataset.ozPage,{focus:true,history:true})}));
+    function ozRestorePage(){const requested=ozReadPage();if(requested!==ozPage)ozSetPage(requested,{focus:true})}
+    window.addEventListener('popstate',ozRestorePage);
+    window.addEventListener('hashchange',ozRestorePage);
     $('#fontUp').onclick=()=>{state.font=Math.min(1.2,state.font+.05);document.documentElement.style.setProperty('--scale',state.font);toast('הטקסט הוגדל')};
     $('#fontDown').onclick=()=>{state.font=Math.max(.85,state.font-.05);document.documentElement.style.setProperty('--scale',state.font);toast('הטקסט הוקטן')};
     $('#themeBtn').onclick=()=>{state.dark=!state.dark;document.body.classList.toggle('dark',state.dark);document.documentElement.style.setProperty('--bg',state.dark?'#171b18':'#f5f2eb');document.documentElement.style.setProperty('--paper',state.dark?'#222824':'#fffefa');document.documentElement.style.setProperty('--ink',state.dark?'#f0f1ec':'#242722');document.documentElement.style.setProperty('--muted',state.dark?'#adb5ad':'#777b72');document.documentElement.style.setProperty('--line',state.dark?'#343d36':'#e7e4dc');$('#themeBtn').textContent=state.dark?'◐ מעבר למצב בהיר':'◐ מעבר למצב כהה';toast(state.dark?'מצב כהה הופעל':'מצב בהיר הופעל')};
@@ -132,7 +177,21 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
     const input=$('#fileInput');$$('[data-action="upload"]').forEach(b=>b.onclick=()=>input.click());
     input.addEventListener('change',async e=>{const files=[...e.target.files];input.value='';for(const file of files){try{await window.addLocalFile(file);toast('הקובץ נוסף לספרייה. מצב השמירה מופיע לידו.')}catch{toast('לא ניתן לשמור את '+file.name+' בדפדפן')}}});
     function ozLabel(item){return item.cloudState==="ok"?"נשמר בענן":item.cloudUid?"נשמר במכשיר · ממתין לסנכרון":"נשמר במכשיר";}
-    function renderDocs(){const list=$('#docList');if(!state.files.length){list.innerHTML='<div class="empty-note">הספרייה שלך עדיין ריקה.<br>העלה PDF או מסמך כדי להתחיל לבנות את מאגר הלימוד הפרטי שלך.</div>';return}list.innerHTML=state.files.map(f=>`<button class="doc-row" data-id="${escapeHtml(String(f.id))}" style="width:100%;background:transparent;border-right:0;border-left:0;border-bottom:0;text-align:right"><span class="doc-icon">${f.name.toLowerCase().endsWith('.pdf')?'PDF':'TXT'}</span><span><b>${escapeHtml(f.name)}</b><small>${formatSize(f.size)} · ${ozLabel(f)}</small></span><span class="row-end">›</span></button>`).join('');$$('.doc-row').forEach(b=>b.onclick=()=>openDoc(b.dataset.id))}
+    function renderDocs(){
+      const list=$('#docList'),all=[...state.files].sort((a,b)=>new Date(b.added||0)-new Date(a.added||0));
+      const files=ozPage==='home'?all.slice(0,4):ozPage==='chavurot'?all.filter(f=>f.type==='text/plain'||/\.txt$/i.test(f.name)):all;
+      if(!files.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent=ozPages[ozPage].empty;list.replaceChildren(empty);return}
+      list.replaceChildren(...files.map(f=>{
+        const row=document.createElement('button'),icon=document.createElement('span'),info=document.createElement('span'),title=document.createElement('bdi'),caption=document.createElement('small'),size=document.createElement('bdi'),arrow=document.createElement('span');
+        row.className='doc-row oz-local-row';row.type='button';row.dataset.id=f.id;row.onclick=()=>openDoc(f.id);
+        icon.className='doc-icon';icon.dir='auto';icon.textContent=isPdf(f)?'PDF':String(f.name).match(/\.([a-z0-9]{1,6})$/i)?.[1].toUpperCase()||'קובץ';
+        title.className='oz-local-title';title.textContent=f.name;title.title=f.name;
+        size.dir='ltr';size.textContent=formatSize(f.size);
+        caption.append(size,' · ',ozLabel(f));info.className='oz-local-info';info.append(title,caption);
+        arrow.className='row-end';arrow.textContent='‹';arrow.setAttribute('aria-hidden','true');row.append(icon,info,arrow);return row;
+      }));
+    }
+    ozSetPage(ozReadPage());
     function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function formatSize(n){return n<1024*1024?`${Math.max(1,Math.round(n/1024))} KB`:`${(n/1024/1024).toFixed(1)} MB`}
     let releasePdfView=null;
     function resetPdfView(){if(releasePdfView){releasePdfView();releasePdfView=null}}
@@ -167,7 +226,9 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
     $('#saveMemory').onclick=()=>{localStorage.setItem('beitMidrashMemory',$('#memoryInput').value.trim());$('#memoryStatus').textContent='הזיכרון האישי נשמר במכשיר הזה.';toast('הזיכרון האישי נשמר')};$('#clearMemory').onclick=()=>{$('#memoryInput').value='';localStorage.removeItem('beitMidrashMemory');$('#memoryStatus').textContent='הזיכרון נמחק מהמכשיר הזה.';toast('הזיכרון האישי נוקה')};
     $$('.prompt').forEach(b=>b.onclick=()=>{openChat();$('#chatInput').value=b.textContent;$('#chatInput').focus()});
     $$('[data-action="assistant"],#askAssistant').forEach(b=>b.onclick=openChat);
-    $('#allDocs').onclick=()=>toast(`בספרייה יש כרגע ${state.files.length} קבצים במכשיר הזה`);
+    $('#ozViewWrite').onclick=()=>$('#libNew').click();
+    $('#ozViewUpload').onclick=()=>$('#libUpload').click();
+    $('#ozViewCloud').onclick=()=>$('#ozCloudButton').click();
   </script>
 <script type="module">
 
@@ -560,53 +621,122 @@ async function ozCloud(){
 }
 const cloudDialog=document.createElement("dialog");
 cloudDialog.id="ozCloudDialog";
-cloudDialog.className="oz-dialog";
-cloudDialog.innerHTML='<h2>ספרייה בענן</h2><p>הקבצים זמינים רק בחשבון שלך. קבצים חדשים שמוסיפים כשמחוברים נשמרים קודם במכשיר ומסתנכרנים לענן. עיבוד ב־AI הוא פעולה נפרדת.</p><div class="library-actions"><label class="select-btn">העלאה לענן<input type="file" id="ozCloudFile" accept="image/*,audio/*,video/*,.pdf,.docx,.txt,.md,.json,.csv" multiple hidden></label><button type="button" id="ozCloudRefresh">רענון</button><button type="button" id="ozCloudClose">סגירה</button></div><p id="ozCloudStatus" role="status" aria-live="polite"></p><div id="ozCloudList"></div>';
+cloudDialog.className="oz-dialog oz-cloud";
+cloudDialog.setAttribute("aria-labelledby","ozCloudTitle");
+cloudDialog.innerHTML=`
+  <header class="oz-cloud-head">
+    <div><span class="oz-cloud-kicker">הספרייה שלי</span><h2 id="ozCloudTitle">ספרייה בענן</h2><p>קבצים פרטיים בחשבון שלך.</p></div>
+    <button type="button" id="ozCloudClose" class="oz-cloud-close" aria-label="סגירת ספריית הענן">×</button>
+  </header>
+  <div class="oz-cloud-tools">
+    <div class="oz-cloud-toolbar">
+      <button type="button" id="ozCloudUploadBtn" class="oz-cloud-primary">＋ העלאת קבצים</button>
+      <input type="file" id="ozCloudFile" accept="image/*,audio/*,video/*,.pdf,.docx,.txt,.md,.json,.csv" multiple hidden>
+      <button type="button" id="ozCloudRefresh">רענון</button>
+    </div>
+    <label class="oz-cloud-filter"><span>חיפוש בשם הקובץ</span><input type="search" id="ozCloudFilter" placeholder="חיפוש ברשימת הקבצים" autocomplete="off" disabled></label>
+    <p id="ozCloudStatus" role="status" aria-live="polite"></p>
+  </div>
+  <div class="oz-cloud-scroll"><ul id="ozCloudList" aria-label="קבצים בענן"></ul></div>`;
 document.body.append(cloudDialog);
-const ozCloudStatus=$("#ozCloudStatus"),ozCloudList=$("#ozCloudList"),ozCloudInput=$("#ozCloudFile");
-const cloudButton=$("#ozCloudButton");
+const ozCloudStatus=$("#ozCloudStatus"),ozCloudList=$("#ozCloudList"),ozCloudInput=$("#ozCloudFile"),ozCloudFilter=$("#ozCloudFilter");
+const ozCloudUploadBtn=$("#ozCloudUploadBtn"),ozCloudRefresh=$("#ozCloudRefresh"),cloudButton=$("#ozCloudButton");
 function ozCloudCollection(c){return c.fs.collection(c.db,"ozUsers",c.uid,"files")}
 function ozCloudRef(c,id){return c.storage.ref(c.bucket,"ozUsers/"+c.uid+"/files/"+id)}
-let cloudView=0, cloudUpload=false;
+let cloudView=0,cloudUpload=false,ozCloudRows=[],ozCloudSummary="";
+function ozCloudMessage(text,kind="info"){
+  ozCloudStatus.dataset.kind=kind;ozCloudStatus.textContent=text;
+}
+function ozCloudLoading(text="טוען קבצים מהענן…"){
+  ozCloudFilter.disabled=true;ozCloudRows=[];ozCloudList.replaceChildren();ozCloudList.setAttribute("aria-busy","true");
+  ozCloudMessage(text,"busy");
+  for(let i=0;i<3;i++){const e=document.createElement("li");e.className="oz-cloud-skeleton";e.setAttribute("aria-hidden","true");ozCloudList.append(e)}
+}
+function ozCloudEmpty(text){
+  const item=document.createElement("li");item.className="oz-cloud-empty";item.textContent=text;ozCloudList.replaceChildren(item);
+}
+function ozCloudDate(value){
+  try{const d=typeof value?.toDate==="function"?value.toDate():new Date(value);return value&&Number.isFinite(d.getTime())?new Intl.DateTimeFormat("he-IL",{day:"numeric",month:"short",year:"numeric"}).format(d):""}catch{return ""}
+}
+function ozCloudType(file){
+  const ext=String(file.name||"").match(/\.([a-z0-9]{1,7})$/i)?.[1].toUpperCase();
+  if(ext)return ext;
+  const mime=String(file.contentType||"");return mime.startsWith("image/")?"תמונה":mime.startsWith("audio/")?"שמע":mime.startsWith("video/")?"וידאו":mime==="application/pdf"?"PDF":"קובץ";
+}
+function ozCloudRow(c,row){
+  const file=row.data(),name=String(file.name||"קובץ ללא שם");
+  const line=document.createElement("li"),title=document.createElement("bdi"),meta=document.createElement("small"),badge=document.createElement("span");
+  line.className="oz-cloud-row";title.textContent=name.replace(/\.[a-z0-9]{1,7}$/i,"")||name;title.className="oz-cloud-filename";title.title=name;
+  meta.className="oz-cloud-meta";const size=document.createElement("bdi");size.dir="ltr";size.textContent=Number(file.size)>0?formatSize(Number(file.size)):"";
+  if(size.textContent)meta.append(size);
+  const date=ozCloudDate(file.createdAt);if(date)meta.append(size.textContent?" · ":"",date);
+  badge.className="oz-cloud-type";badge.dir="auto";badge.textContent=ozCloudType(file);
+  const info=document.createElement("span");info.className="oz-cloud-fileinfo";info.append(title,meta);
+  const button=document.createElement("button");button.type="button";button.className="oz-cloud-open";const label=document.createElement("span");label.className="oz-cloud-open-label";label.textContent="פתח";button.append(badge,info,label);
+  button.setAttribute("aria-label","פתיחת "+name);
+  const actions=document.createElement("details"),summary=document.createElement("summary"),actionList=document.createElement("div");
+  actions.className="oz-cloud-more";summary.textContent="⋯";summary.setAttribute("aria-label","פעולות נוספות עבור "+name);actionList.className="oz-cloud-more-actions";actionList.id="ozCloudActions-"+row.id;summary.setAttribute("aria-controls",actionList.id);
+  summary.addEventListener("click",()=>{for(const other of ozCloudList.querySelectorAll("details[open]"))if(other!==actions)other.open=false});
+  const rename=document.createElement("button"),remove=document.createElement("button");rename.textContent="שינוי שם";remove.textContent="מחיקה";rename.type=remove.type="button";remove.className="oz-cloud-danger";
+  actionList.append(rename,remove);actions.append(summary);
+  button.onclick=async()=>{
+    const rev=cloudView;button.disabled=true;
+    ozCloudMessage("פותח את הקובץ…","busy");line.classList.add("is-opening");
+    try{
+      ozAssertActor(c);
+      await ozOpenRemote(c,{...file,id:row.id});if(cloudDialog.open&&rev===cloudView)cloudDialog.close();
+    }catch(error){if(rev===cloudView)ozCloudMessage(ozCloudError(error),"error")}
+    finally{button.disabled=false;line.classList.remove("is-opening")}
+  };
+  const source=()=>state.files.find(x=>x.id===row.id&&x.cloudUid===c.uid)||{id:row.id,name,size:file.size,type:file.contentType,cloudUid:c.uid,cloudState:"ok",added:new Date()};
+  rename.onclick=async()=>{try{ozAssertActor(c);await ozRename(source());actions.open=false;await runOzSync();if(cloudDialog.open)await renderOzCloud(ozSyncSummary)}catch(error){ozCloudMessage(ozCloudError(error),"error")}};
+  remove.onclick=async()=>{if(!confirm("למחוק את הקובץ מהענן ומהמכשיר?"))return;try{ozAssertActor(c);await ozRemove(source());actions.open=false;await runOzSync();if(cloudDialog.open)await renderOzCloud(ozSyncSummary)}catch(error){ozCloudMessage(ozCloudError(error),"error")}};
+  const head=document.createElement("div");head.className="oz-cloud-filehead";head.append(button,actions);line.append(head,actionList);
+  summary.addEventListener("click",()=>requestAnimationFrame(()=>{if(actions.open)actionList.scrollIntoView({block:"nearest"})}));
+  return {element:line,search:ozNormalize(name)};
+}
+function ozFilterCloud(){
+  const query=ozNormalize(ozCloudFilter.value).trim(),visible=ozCloudRows.filter(row=>row.search.includes(query));
+  if(!ozCloudRows.length){ozCloudEmpty("עוד אין כאן קבצים. אפשר להוסיף קובץ בכפתור ההעלאה.");return}
+  if(!visible.length)ozCloudEmpty("לא נמצאו קבצים בשם הזה.");
+  else ozCloudList.replaceChildren(...visible.map(row=>row.element));
+  ozCloudMessage(query?("תוצאות: "+visible.length+" מתוך "+ozCloudRows.length):ozCloudSummary);
+}
 async function renderOzCloud(summary=""){
   const revision=++cloudView;
-  ozCloudList.replaceChildren();ozCloudStatus.textContent="טוען את הספרייה בענן…";
+  ozCloudLoading();
   try{
     const c=await ozCloud(),q=c.fs.query(ozCloudCollection(c),c.fs.orderBy("createdAt","desc"),c.fs.limit(50));
     const result=await c.fs.getDocs(q);
     if(revision!==cloudView||c.auth.currentUser?.uid!==c.uid||!cloudDialog.open)return;
-    ozCloudStatus.textContent=(summary?summary+" ":"")+(result.empty?"עדיין אין קבצים בענן.":result.size===50?"מוצגים 50 הקבצים האחרונים.":"נמצאו "+result.size+" קבצים.");
-    for(const row of result.docs){
-      const file=row.data(), line=document.createElement("div"), title=document.createElement("span"), button=document.createElement("button");
-      line.className="oz-cloud-row";title.textContent=file.name+" · "+formatSize(file.size);button.type="button";button.textContent="פתח";
-      button.onclick=async()=>{
-        button.disabled=true;ozCloudStatus.textContent="מוריד עותק לעיבוד…";
-        try{
-          if(c.auth.currentUser?.uid!==c.uid)throw Error("החשבון השתנה. רענן את הספרייה.");
-          await ozOpenRemote(c,{id:row.id,...file});cloudDialog.close();
-        }catch(error){ozCloudStatus.textContent=ozCloudError(error)}
-        finally{button.disabled=false}
-      };
-      const rename=document.createElement("button"),remove=document.createElement("button");
-      rename.textContent="שינוי שם";remove.textContent="מחיקה";rename.type=remove.type="button";
-      const source=()=>state.files.find(x=>x.id===row.id&&x.cloudUid===c.uid)||{id:row.id,name:file.name,size:file.size,type:file.contentType,cloudUid:c.uid,cloudState:"ok",added:new Date()};
-      rename.onclick=async()=>{try{await ozRename(source());await runOzSync();await renderOzCloud(ozSyncSummary)}catch(error){ozCloudStatus.textContent=ozCloudError(error)}};
-      remove.onclick=async()=>{if(!confirm("למחוק את הקובץ מהענן ומהמכשיר?"))return;try{await ozRemove(source());await runOzSync();await renderOzCloud(ozSyncSummary)}catch(error){ozCloudStatus.textContent=ozCloudError(error)}};
-      line.append(title,button,rename,remove);ozCloudList.append(line);
-    }
-  }catch(error){if(revision===cloudView)ozCloudStatus.textContent=ozCloudError(error)}
+    ozCloudRows=result.docs.map(row=>ozCloudRow(c,row));
+    ozCloudSummary=[summary,result.empty?"אין עדיין קבצים.":result.size===50?"מוצגים 50 הקבצים האחרונים.":result.size===1?"קובץ אחד":result.size+" קבצים"].filter(Boolean).join(" ");
+    ozCloudFilter.disabled=result.empty;ozCloudMessage(ozCloudSummary);ozFilterCloud();
+  }catch(error){if(revision===cloudView){ozCloudList.replaceChildren();ozCloudMessage(ozCloudError(error),"error")}}
+  finally{if(revision===cloudView)ozCloudList.removeAttribute("aria-busy")}
 }
-cloudButton.onclick=async()=>{if(!cloudDialog.open)cloudDialog.showModal();await runOzSync();if(cloudDialog.open)await renderOzCloud(ozSyncSummary)};
+async function ozRefreshCloud(){
+  if(!cloudDialog.open||cloudUpload||ozCloudRefresh.disabled)return;
+  const ticket=++cloudView;
+  ozCloudRefresh.disabled=true;ozCloudLoading();
+  try{await runOzSync();if(cloudDialog.open&&ticket===cloudView)await renderOzCloud(ozSyncSummary)}
+  catch(error){if(ticket===cloudView){ozCloudList.replaceChildren();ozCloudList.removeAttribute("aria-busy");ozCloudMessage(ozCloudError(error),"error")}}
+  finally{ozCloudRefresh.disabled=false}
+}
+cloudButton.onclick=()=>{if(!cloudDialog.open)cloudDialog.showModal();void ozRefreshCloud()};
 $("#ozCloudClose").onclick=()=>cloudDialog.close();
-$("#ozCloudRefresh").onclick=async()=>{if(!cloudUpload){await runOzSync();await renderOzCloud(ozSyncSummary)}};
-cloudDialog.addEventListener("close",()=>{cloudView++;ozCloudList.replaceChildren()});
+ozCloudRefresh.onclick=ozRefreshCloud;
+ozCloudUploadBtn.onclick=()=>ozCloudInput.click();
+ozCloudFilter.oninput=ozFilterCloud;
+cloudDialog.addEventListener("close",()=>{cloudView++;ozCloudRows=[];ozCloudFilter.value="";ozCloudFilter.disabled=true;ozCloudList.replaceChildren();ozCloudList.removeAttribute("aria-busy");ozCloudRefresh.disabled=false});
 ozCloudInput.onchange=async()=>{
   const files=[...ozCloudInput.files];ozCloudInput.value="";
   if(!files.length||cloudUpload)return;
-  cloudUpload=true;ozCloudInput.disabled=true;
-  try{const c=await ozCloud();ozAssertActor(c);for(const file of files){ozAssertActor(c);await storeLocalFile(file);}await runOzSync();await renderOzCloud(ozSyncSummary);}
-  catch(error){ozCloudStatus.textContent=ozCloudError(error)}
-  finally{cloudUpload=false;ozCloudInput.disabled=false}
+  cloudUpload=true;ozCloudInput.disabled=ozCloudUploadBtn.disabled=ozCloudRefresh.disabled=true;
+  ozCloudMessage("שומר ומסנכרן את הקבצים…","busy");
+  try{const c=await ozCloud();ozAssertActor(c);for(const file of files){ozAssertActor(c);await storeLocalFile(file);}await runOzSync();if(cloudDialog.open)await renderOzCloud(ozSyncSummary);}
+  catch(error){if(cloudDialog.open)ozCloudMessage(ozCloudError(error),"error")}
+  finally{cloudUpload=false;ozCloudInput.disabled=ozCloudUploadBtn.disabled=ozCloudRefresh.disabled=false}
 };
 const ozSearchRequest=document.createElement("input");ozSearchRequest.type="checkbox";
 const ozSearchLabel=document.createElement("label");ozSearchLabel.className="select-btn";ozSearchLabel.append(ozSearchRequest," חפש גם בספרייה שלי");$("#chatAttachments").prepend(ozSearchLabel);
@@ -791,7 +921,7 @@ ozLibrarySearch.className="library-actions";
 ozLibrarySearch.style.alignItems="center";
 ozLibrarySearch.classList.add("oz-library-search");
 ozLibrarySearch.innerHTML='<input type="search" aria-label="חיפוש בספרייה שלי" placeholder="חיפוש לפי שם או תוכן" style="min-width:0;flex:1;padding:.65rem .75rem;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-size:1rem" required><button type="submit">חיפוש בספרייה</button>';
-$("#ozLibrarySection").before(ozLibrarySearch);
+$("#ozViewSearch").append(ozLibrarySearch);
 ozLibrarySearch.onsubmit=e=>{e.preventDefault();void ozFindInLibrary(ozLibrarySearch.querySelector("input").value)};
 window.addEventListener("online",()=>void runOzSync());
 
