@@ -350,7 +350,7 @@ const ozAccount = $("#accountBtn");
 ozAccount.textContent = "התחברות לחשבון";
 getOzFirebase().then(({auth, authApi}) => {
   authApi.onAuthStateChanged(auth, user => {
-    ozAccount.textContent = user ? "התנתקות מהחשבון" : "התחברות לחשבון";
+    ozAccount.textContent = user?.emailVerified ? "התנתקות מהחשבון" : user ? "אימות כתובת הדוא״ל" : "התחברות לחשבון";
   });
 }).catch(() => {});
 const accountDialog = document.createElement("dialog");
@@ -359,6 +359,19 @@ accountDialog.className="oz-dialog";
 accountDialog.innerHTML='<form id="ozSignIn"><h2>החשבון שלי</h2><p>אפשר להתחבר לענן או להמשיך בלי חשבון. הקבצים במכשיר נשארים במכשיר.</p><label>דוא״ל<input name="email" type="email" autocomplete="username" required></label><label>סיסמה<input name="password" type="password" autocomplete="current-password" required></label><div class="library-actions"><button type="submit">התחברות</button><button type="button" data-account="register">חשבון חדש</button><button type="button" data-account="reset">איפוס סיסמה</button><button type="button" data-account="google">התחברות עם Google</button><button type="button" data-account="close">חזרה</button></div><p role="status" id="ozAccountStatus"></p></form>';
 document.body.append(accountDialog);
 const ozAccountForm=$("#ozSignIn"), ozAccountStatus=$("#ozAccountStatus");
+const verifyDialog=document.createElement("dialog");
+verifyDialog.className="oz-dialog";verifyDialog.innerHTML='<h2>אימות דוא״ל</h2><p>פתח את הקישור שנשלח לדוא״ל שלך, ואז לחץ על ״בדיקה מחדש״.</p><div class="library-actions"><button type="button" data-verify="refresh">בדיקה מחדש</button><button type="button" data-verify="send">שליחה חוזרת</button><button type="button" data-verify="logout">התנתקות</button><button type="button" data-verify="close">חזרה</button></div><p role="status"></p>';
+document.body.append(verifyDialog);
+verifyDialog.querySelectorAll("[data-verify]").forEach(button=>button.onclick=async()=>{
+  if(button.dataset.verify==="close")return verifyDialog.close();
+  const status=verifyDialog.querySelector("[role=status]");button.disabled=true;status.textContent="מבצע…";
+  try{const {auth,authApi}=await getOzFirebase(),user=auth.currentUser;if(!user)throw Error("החשבון אינו מחובר.");
+    if(button.dataset.verify==="logout"){await authApi.signOut(auth);verifyDialog.close();return;}
+    if(button.dataset.verify==="send"){await authApi.sendEmailVerification(user);status.textContent="נשלח קישור אימות לדוא״ל.";return;}
+    await user.reload();if(!user.emailVerified){status.textContent="הדוא״ל עדיין לא אומת.";return;}
+    await user.getIdToken(true);ozAccount.textContent="התנתקות מהחשבון";verifyDialog.close();toast("הדוא״ל אומת בהצלחה.");
+  }catch(error){status.textContent=ozCloudError(error)}finally{button.disabled=false}
+});
 if (/\bwv\b/.test(navigator.userAgent)) {
   const googleControl=accountDialog.querySelector('[data-account="google"]');
   googleControl.disabled=true;
@@ -371,6 +384,7 @@ ozAccount.onclick = async () => {
   $("#menuPop").classList.remove("open");
   try {
     const {auth,authApi}=await getOzFirebase();
+    if(auth.currentUser&&!auth.currentUser.emailVerified){if(!verifyDialog.open)verifyDialog.showModal();return;}
     if(auth.currentUser) { await authApi.signOut(auth); toast("התנתקת. הקבצים המקומיים לא השתנו."); }
     else if(!accountDialog.open) accountDialog.showModal();
   } catch(error) { toast(ozCloudError(error)); }
@@ -397,10 +411,10 @@ async function ozSignIn(kind) {
     const {auth,authApi}=await getOzFirebase();
     const address=email.value.trim(), secret=password.value;
     if(kind==="reset"){await authApi.sendPasswordResetEmail(auth,address);ozAccountStatus.textContent="אם הכתובת רשומה, יישלח אליה קישור לאיפוס.";return}
-    if(kind==="register")await authApi.createUserWithEmailAndPassword(auth,address,secret);
+    if(kind==="register") {const result=await authApi.createUserWithEmailAndPassword(auth,address,secret);try{await authApi.sendEmailVerification(result.user)}catch{}}
     else if(kind==="google")await authApi.signInWithPopup(auth,new authApi.GoogleAuthProvider());
     else await authApi.signInWithEmailAndPassword(auth,address,secret);
-    accountDialog.close();toast("התחברת. אפשר להשתמש בעוזר ולשמור קבצים בענן.");
+    accountDialog.close();if(!auth.currentUser?.emailVerified){if(!verifyDialog.open)verifyDialog.showModal();return;}toast("התחברת. אפשר להשתמש בעוזר ולשמור קבצים בענן.");
   }catch(error){ozAccountStatus.textContent=ozCloudError(error)}
   finally{ozAuthBusy=false}
 }
@@ -411,6 +425,7 @@ async function ozFirebaseGenerate(model, contents, generationConfig) {
   const {app, auth, checkReady} = await getOzFirebase();
   if (!checkReady) throw Error("בדיקת האפליקציה לא הופעלה.");
   if (!auth.currentUser) throw Error("כדי להשתמש בעוזר בענן, התחבר דרך התפריט. הכלים המקומיים זמינים גם בלי חשבון.");
+  if (!auth.currentUser.emailVerified) throw Error("כדי להשתמש בעוזר בענן, אמת את כתובת הדוא״ל דרך התפריט.");
   const {getAI, getGenerativeModel, GoogleAIBackend} = await ozSdk("ai");
   const ai = getAI(app, { backend: new GoogleAIBackend() });
   const result = await getGenerativeModel(ai, {model}).generateContent({contents, generationConfig});
@@ -467,6 +482,7 @@ let cloudSdks;
 async function ozCloud(){
   const {app,auth}=await getOzFirebase();
   if(!auth.currentUser)throw Error("התחבר דרך ״החשבון שלי״ כדי להשתמש בספריית הענן.");
+  if(!auth.currentUser.emailVerified)throw Error("כדי לשמור בענן, אמת את כתובת הדוא״ל דרך התפריט.");
   const [fs,storage]=await (cloudSdks??=Promise.all([ozSdk("firestore"),ozSdk("storage")]).catch(error=>{cloudSdks=null;throw error}));
   if(!auth.currentUser)throw Error("החשבון התנתק.");
   return {fs, storage, db:fs.getFirestore(app), bucket:storage.getStorage(app), auth, uid:auth.currentUser.uid};
