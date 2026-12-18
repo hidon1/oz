@@ -95,6 +95,7 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
     $('#settingsBtn').onclick=()=>{toast('הגדרות החשבון והתצוגה יתווספו בהמשך');$('#menuPop').classList.remove('open')};$('#accountBtn').onclick=()=>{toast('החשבון אינו מחובר כרגע.');$('#menuPop').classList.remove('open')};$('#customizeBtn').onclick=()=>toast('ההתאמה האישית תתווסף בהמשך.');
     const input=$('#fileInput');$$('[data-action="upload"]').forEach(b=>b.onclick=()=>input.click());
     input.addEventListener('change',async e=>{const files=[...e.target.files];input.value='';for(const file of files){try{await window.addLocalFile(file);toast('הקובץ נוסף לספרייה. מצב השמירה מופיע לידו.')}catch{toast('לא ניתן לשמור את '+file.name+' בדפדפן')}}});
+    function ozLabel(item){return item.cloudState==="ok"?"נשמר בענן":item.cloudUid?"נשמר במכשיר · ממתין לסנכרון":"נשמר במכשיר";}
     function renderDocs(){const list=$('#docList');if(!state.files.length){list.innerHTML='<div class="empty-note">הספרייה שלך עדיין ריקה.<br>העלה PDF או מסמך כדי להתחיל לבנות את מאגר הלימוד הפרטי שלך.</div>';return}list.innerHTML=state.files.map(f=>`<button class="doc-row" data-id="${escapeHtml(String(f.id))}" style="width:100%;background:transparent;border-right:0;border-left:0;border-bottom:0;text-align:right"><span class="doc-icon">${f.name.toLowerCase().endsWith('.pdf')?'PDF':'TXT'}</span><span><b>${escapeHtml(f.name)}</b><small>${formatSize(f.size)} · ${ozLabel(f)}</small></span><span class="row-end">›</span></button>`).join('');$$('.doc-row').forEach(b=>b.onclick=()=>openDoc(b.dataset.id))}
     function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function formatSize(n){return n<1024*1024?`${Math.max(1,Math.round(n/1024))} KB`:`${(n/1024/1024).toFixed(1)} MB`}
     let releasePdfView=null;
@@ -593,7 +594,7 @@ function ozSaveRecord(record){
     if(record.cloudState!=="delete"&&(!record.cloudUid||record.cloudUid===ozActorUid))state.files.unshift(record);
   });
 }
-function ozLabel(item){return item.cloudState==="ok"?"נשמר בענן":item.cloudUid?"נשמר במכשיר · ממתין לסנכרון":"נשמר במכשיר";}
+
 function ozNormalize(text){return String(text||"").normalize("NFKC").replace(/[\u0591-\u05BD\u05BF-\u05C7\u200E\u200F]/g,"").replace(/[׳״'"’‘“”]/g,"").toLowerCase()}
 function ozTerms(text){return [...new Set(ozNormalize(text).match(/[\p{L}\p{N}]{2,48}/gu)||[])]}
 function ozQueryTerms(text){
