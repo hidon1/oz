@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f2eb">
+  <meta name="theme-color" content="#f6f7f9">
   <title>בית המדרש — סביבת לימוד</title>
   <style>
     :root{--bg:#f5f2eb;--paper:#fffefa;--ink:#242722;--muted:#777b72;--line:#e7e4dc;--green:#315c48;--green2:#e7eee8;--gold:#b28b4b;--shadow:0 12px 36px #2433260d;--scale:1}
@@ -36,24 +36,41 @@
 button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px}.modal-head strong{flex:1 1 100%;margin:0;font-size:15px;overflow-wrap:anywhere}.modal-head button,.pdf-tools button,.library-actions button,.chav-toolbar button,.chav-toolbar select,.select-btn,.icon-btn{font-size:13px;line-height:1.25;padding:7px 10px;border-radius:8px;min-height:34px}.modal-head button{flex:0 0 auto}.pdf-tools{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px}.pdf-tools span{margin-inline-start:auto}.library-actions{display:flex;flex-wrap:wrap;gap:7px}.library-actions button{flex:0 1 auto!important}.chav-toolbar{gap:5px}.doc-row{gap:8px}@media(max-width:620px){.modal{width:calc(100vw - 20px);max-width:100%;max-height:calc(100dvh - 24px)}.modal-head{gap:5px}.modal-head button{font-size:12px;padding:6px 8px;min-height:31px}.pdf-body{padding:10px}.pdf-tools{gap:5px}.pdf-tools button{font-size:12px;padding:6px 8px}.library-actions button{font-size:12px;padding:7px 9px}.chav-preview{column-count:1!important;font-size:16px;line-height:1.85}.chav-editor{max-width:100%;min-width:0}}
 .chat-attachments{display:flex;flex-wrap:wrap;gap:6px;padding:7px 12px;position:relative}.chat-attachments .select-btn{font-size:12px;padding:6px 9px;min-height:30px}.chat-attached-list{display:flex;flex-wrap:wrap;gap:5px;width:100%}.chat-attachment-chip{border:1px solid var(--line);border-radius:9px;padding:4px 7px;font-size:12px}.chat-attachment-chip button{border:0;background:none;color:inherit;cursor:pointer}.chat-library-picker{position:absolute;bottom:100%;right:8px;left:8px;max-height:220px;overflow:auto;z-index:12;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:5px}</style>
   <link rel="stylesheet" href="./oz-responsive.css">
+  <link rel="stylesheet" href="./oz-design.css">
 </head>
 <body>
   <div class="app">
     <aside>
       <div class="brand"><div class="brand-mark">📖</div><div class="brand-copy"><strong>בית המדרש</strong><small>סביבת לימוד אישית</small></div></div>
-      <div style="width:100%"><div class="nav-label">סביבת עבודה</div><nav class="nav" aria-label="ניווט ראשי">
-        <button class="active" data-page="ראשי"><span class="ico">⌂</span><span class="nav-text">ראשי</span></button>
-        <button data-page="הספרייה שלי"><span class="ico">▤</span><span class="nav-text">הספרייה שלי</span></button>
-        <button data-page="חיפוש במקורות"><span class="ico">⌕</span><span class="nav-text">חיפוש במקורות</span></button>
-        <button data-page="החבורות שלי"><span class="ico">✎</span><span class="nav-text">החבורות שלי</span></button>
-        <button data-page="העוזר האישי"><span class="ico">✧</span><span class="nav-text">העוזר האישי</span></button>
-      </nav></div>
-      <button type="button" id="quickWriteChav" class="select-btn" style="width:100%;margin-top:8px">✎ פתיחת עורך חבורה מקצועי</button><div class="aside-bottom" style="width:100%"><div class="nav-label">העדפות</div><nav class="nav"><button id="settingsBtn"><span class="ico">⚙</span><span class="nav-text">הגדרות ותצוגה</span></button></nav>
-        <div class="profile"><div class="avatar">א</div><div class="profile-copy"><b>החשבון שלי</b><small>מצב מקומי</small></div></div>
+      <div class="aside-bottom"><div class="profile"><div class="avatar">א</div><div class="profile-copy"><b>החשבון שלי</b><small>מצב מקומי</small></div></div>
       </div>
     </aside>
     <main>
-      <div class="topbar"><div style="display:flex;align-items:center;gap:12px"><div class="menu-wrap"><button class="hamburger" id="hamburgerBtn" aria-label="פתיחת תפריט" aria-expanded="false">☰</button><div class="menu-pop" id="menuPop"><div class="menu-caption">ניווט</div><nav class="nav" aria-label="ניווט ראשי"><button class="active" data-page="ראשי"><span class="ico">⌂</span><span class="nav-text">ראשי</span></button><button data-page="הספרייה שלי"><span class="ico">▤</span><span class="nav-text">הספרייה שלי</span></button><button data-page="חיפוש במקורות"><span class="ico">⌕</span><span class="nav-text">חיפוש במקורות</span></button><button data-page="החבורות שלי"><span class="ico">✎</span><span class="nav-text">החבורות שלי</span></button><button data-page="העוזר האישי"><span class="ico">✧</span><span class="nav-text">העוזר האישי</span></button></nav><div class="menu-divider"></div><div class="menu-caption">תצוגה</div><div class="display-tools"><button id="fontDown" title="הקטנת טקסט">א− הקטנה</button><button id="fontUp" title="הגדלת טקסט">א+ הגדלה</button></div><button class="menu-theme" id="themeBtn">◐ מעבר למצב כהה</button><div class="menu-divider"></div><button class="menu-theme" id="settingsBtn">⚙ הגדרות</button><button class="menu-theme" id="accountBtn">שמירה מקומית</button><div class="profile"><div class="avatar">א</div><div><b>החשבון שלי</b><small>מצב מקומי</small></div></div></div></div><div class="crumb">סביבת לימוד <span style="padding:0 5px">/</span> <b id="crumbCurrent">ראשי</b></div></div><div class="top-actions"><button class="select-btn" id="localStatus">מצב מקומי</button></div></div>
+      <div class="topbar"><div style="display:flex;align-items:center;gap:12px"><div class="menu-wrap"><button class="hamburger" id="hamburgerBtn" aria-controls="menuPop" aria-label="פתיחת תפריט" aria-expanded="false">☰</button><nav class="menu-pop oz-grouped-menu" id="menuPop" aria-label="תפריט ראשי">
+          <button class="oz-menu-item" type="button" data-oz-nav="home">דף הבית</button>
+          <details><summary>ספרייה ומקורות</summary><div class="oz-menu-actions">
+            <button class="oz-menu-item" type="button" data-oz-nav="library">הספרייה שלי</button>
+            <button class="oz-menu-item" type="button" data-oz-nav="search">חיפוש בספרייה</button>
+            <button class="oz-menu-item" type="button" id="libUpload">העלאת קובץ</button>
+            <button class="oz-menu-item" type="button" id="ozCloudButton">ספרייה בענן</button>
+          </div></details>
+          <details><summary>חבורות וכתיבה</summary><div class="oz-menu-actions">
+            <button class="oz-menu-item" type="button" data-oz-nav="chavurot">החבורות שלי</button>
+            <button class="oz-menu-item" type="button" id="libNew">חבורה חדשה</button>
+            <button class="oz-menu-item" type="button" id="libAI">כתיבה עם העוזר</button>
+          </div></details>
+          <details><summary>העוזר וכלי בינה מלאכותית</summary><div class="oz-menu-actions">
+            <button class="oz-menu-item" type="button" data-oz-nav="conversation">פתיחת העוזר</button>
+            <button class="oz-menu-item" type="button" data-oz-nav="history">היסטוריית שיחות</button>
+            <button class="oz-menu-item" type="button" data-oz-nav="memory">זיכרון והנחיות לעוזר</button>
+            <button class="oz-menu-item" type="button" id="ozStudioMenu">ניתוח ותמלול קבצים</button>
+          </div></details>
+          <details><summary>חשבון ותצוגה</summary><div class="oz-menu-actions">
+            <button class="oz-menu-item" type="button" id="accountBtn">התחברות לחשבון</button>
+            <button class="oz-menu-item" type="button" id="themeBtn">◐ מעבר למצב כהה</button>
+            <div class="display-tools"><button type="button" id="fontDown" title="הקטנת טקסט">א− הקטנה</button><button type="button" id="fontUp" title="הגדלת טקסט">א+ הגדלה</button></div>
+          </div></details>
+        </nav></div><div class="crumb">סביבת לימוד <span style="padding:0 5px">/</span> <b id="crumbCurrent">ראשי</b></div></div><div class="top-actions"><button class="select-btn" id="localStatus">מצב מקומי</button></div></div>
       <section class="welcome"><div><h1>שלום, וברוך הבא</h1><p>כל המקורות, הלימוד והכתיבה שלך במקום אחד.</p></div><div class="date" id="today"></div></section>
       <form class="searchbox" id="searchForm"><span style="align-self:center;color:#92968c;padding:0 8px;font-size:20px">⌕</span><input id="searchInput" placeholder="חפש בספרייה, במקורות או בחבורות שלך…" aria-label="חיפוש"><button>חיפוש</button></form>
       <div class="search-options"><span>חפש בתוך:</span><select id="searchScope"><option value="private">הספרייה הפרטית שלי</option><option value="general">המאגר הכללי</option><option value="all">כל המאגרים</option></select><span>·</span><button class="text-btn" id="webSearch">חיפוש באינטרנט</button></div>
@@ -64,7 +81,7 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
         <button class="quick-card" data-action="write"><div class="quick-icon">✎</div><b>כתיבת חבורה</b><small>פתח מסמך לימוד חדש</small></button>
         <button class="quick-card" data-action="assistant"><div class="quick-icon">✧</div><b>שאל את העוזר</b><small>עזרה מתוך המקורות שלך</small></button>
       </section>
-      <div class="library-actions"><button id="libNew">＋ חבורה חדשה</button><button id="libUpload">↑ העלאת קובץ</button><button id="libAI">✧ כתיבה עם העוזר</button></div><div class="lower-grid">
+      <div class="lower-grid" id="ozLibrarySection">
         <section class="panel"><div class="panel-head"><h2>החבורות והקבצים שלי</h2><button class="text-btn" id="allDocs">לספרייה שלי ←</button></div><div class="doc-list" id="docList"><div class="empty-note">הספרייה שלך עדיין ריקה.<br>העלה PDF או מסמך כדי להתחיל לבנות את מאגר הלימוד הפרטי שלך.</div></div></section>
         <section class="panel assistant-panel"><div class="assistant-mark">✧</div><h3>העוזר האישי שלך</h3><p>עוזר ללימוד, לחיפוש מקורות ולכתיבת חבורות על בסיס הספרייה הפרטית והמאגר הכללי.</p><div class="prompt-list"><button class="prompt">איפה דנים הראשונים בסוגיית כבתה זקוק לה?</button><button class="prompt">סכם לי את המקור שהעליתי</button><button class="prompt">עזור לי לארגן מראה מקומות לחבורה</button></div><button class="select-btn" id="askAssistant" style="margin-top:13px;width:100%;color:var(--green)">פתיחת העוזר האישי</button></section>
       </div>
@@ -86,13 +103,32 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
     const state={files:[],font:1,dark:false,currentDoc:null,chats:JSON.parse(localStorage.getItem('beitMidrashChats')||'[]'),activeChatId:null};
     const date=new Intl.DateTimeFormat('he-IL',{weekday:'long',day:'numeric',month:'long'}).format(new Date());$('#today').textContent=date;
     function toast(msg){const t=$('#toast');t.textContent=msg;t.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display='none',3000)}
-    function navTo(name){$('#crumbCurrent').textContent=name;$$('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$('#menuPop').classList.remove('open');$('#hamburgerBtn').setAttribute('aria-expanded','false');if(name==='העוזר האישי'){openChat();return}if(name!=='ראשי')toast(`אזור "${name}" ייפתח כשהמערכת תחובר למאגר.`)}
-    $$('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>navTo(b.dataset.page)));
+    const ozMenu=$('#menuPop'), ozMenuToggle=$('#hamburgerBtn');
+    function setOzMenu(open,restore=false){ozMenu.classList.toggle('open',open);ozMenuToggle.setAttribute('aria-expanded',String(open));ozMenuToggle.setAttribute('aria-label',open?'סגירת תפריט':'פתיחת תפריט');if(restore)ozMenuToggle.focus()}
+    function navTo(name){
+      $('#crumbCurrent').textContent=name;
+      setOzMenu(false);
+      if(name==='העוזר האישי'){openChat();return}
+      if(name==='ראשי'){window.scrollTo({top:0});return}
+      if(name==='הספרייה שלי'||name==='החבורות שלי')$('#ozLibrarySection').scrollIntoView({block:'start'});
+    }
     $('#fontUp').onclick=()=>{state.font=Math.min(1.2,state.font+.05);document.documentElement.style.setProperty('--scale',state.font);toast('הטקסט הוגדל')};
     $('#fontDown').onclick=()=>{state.font=Math.max(.85,state.font-.05);document.documentElement.style.setProperty('--scale',state.font);toast('הטקסט הוקטן')};
     $('#themeBtn').onclick=()=>{state.dark=!state.dark;document.body.classList.toggle('dark',state.dark);document.documentElement.style.setProperty('--bg',state.dark?'#171b18':'#f5f2eb');document.documentElement.style.setProperty('--paper',state.dark?'#222824':'#fffefa');document.documentElement.style.setProperty('--ink',state.dark?'#f0f1ec':'#242722');document.documentElement.style.setProperty('--muted',state.dark?'#adb5ad':'#777b72');document.documentElement.style.setProperty('--line',state.dark?'#343d36':'#e7e4dc');$('#themeBtn').textContent=state.dark?'◐ מעבר למצב בהיר':'◐ מעבר למצב כהה';toast(state.dark?'מצב כהה הופעל':'מצב בהיר הופעל')};
-    $('#hamburgerBtn').onclick=()=>{const open=$('#menuPop').classList.toggle('open');$('#hamburgerBtn').setAttribute('aria-expanded',String(open))};document.addEventListener('click',e=>{if(!e.target.closest('.menu-wrap')){$('#menuPop').classList.remove('open');$('#hamburgerBtn').setAttribute('aria-expanded','false')}});
-    $('#settingsBtn').onclick=()=>{toast('הגדרות החשבון והתצוגה יתווספו בהמשך');$('#menuPop').classList.remove('open')};$('#accountBtn').onclick=()=>{toast('החשבון אינו מחובר כרגע.');$('#menuPop').classList.remove('open')};$('#customizeBtn').onclick=()=>toast('ההתאמה האישית תתווסף בהמשך.');
+    ozMenuToggle.onclick=()=>setOzMenu(!ozMenu.classList.contains('open'));
+    document.addEventListener('click',e=>{if(!e.target.closest('.menu-wrap'))setOzMenu(false)});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ozMenu.classList.contains('open')){e.preventDefault();setOzMenu(false,true)}});
+    ozMenu.querySelectorAll('summary').forEach(summary=>summary.addEventListener('click',()=>{for(const section of ozMenu.querySelectorAll('details[open]'))if(section!==summary.parentElement)section.open=false}));
+    ozMenu.addEventListener('click',e=>{
+      const button=e.target.closest('button.oz-menu-item');if(!button)return;
+      const action=button.dataset.ozNav;
+      setOzMenu(false,ozMenu.contains(document.activeElement));
+      if(action==='home')return navTo('ראשי');
+      if(action==='library'||action==='chavurot')return navTo(action==='library'?'הספרייה שלי':'החבורות שלי');
+      if(action==='search'){navTo('הספרייה שלי');$('.oz-library-search input')?.focus();return}
+      if(['conversation','history','memory'].includes(action)){openChat();switchChatTab(action);(action==='conversation'?$('#chatInput'):$('[data-tab="'+action+'"]'))?.focus()}
+    },true);
+    $('#customizeBtn').onclick=()=>toast('ההתאמה האישית תתווסף בהמשך.');
     const input=$('#fileInput');$$('[data-action="upload"]').forEach(b=>b.onclick=()=>input.click());
     input.addEventListener('change',async e=>{const files=[...e.target.files];input.value='';for(const file of files){try{await window.addLocalFile(file);toast('הקובץ נוסף לספרייה. מצב השמירה מופיע לידו.')}catch{toast('לא ניתן לשמור את '+file.name+' בדפדפן')}}});
     function ozLabel(item){return item.cloudState==="ok"?"נשמר בענן":item.cloudUid?"נשמר במכשיר · ממתין לסנכרון":"נשמר במכשיר";}
@@ -285,7 +321,7 @@ function editDocument(f){
  const save=document.createElement('button');save.className='select-btn';save.textContent='שמירת חבורה';save.onclick=async()=>{if(!title.value.trim())return toast('יש להזין שם');await saveDocument(title.value.trim().replace(/\.txt$/i,'')+'.txt',area.value,f)};
  area.addEventListener('input',render);wrap.append(title,toolbar,area,preview,save);body.append(wrap);render();$('#pdfModal').style.display='grid'
 }
-$('#libNew').onclick=()=>{state.currentDoc=null;editDocument(null)};$('#quickWriteChav').onclick=()=>{state.currentDoc=null;editDocument(null)};
+$('#libNew').onclick=()=>{state.currentDoc=null;editDocument(null)};
 $('#libUpload').onclick=()=>$('#fileInput').click();
 $('#libAI').onclick=()=>{openChat();$('#studyMode').value='write';$('#chatInput').value='עזור לי לכתוב חבורה בנושא '};
 $('#editDoc').onclick=()=>editDocument(state.currentDoc);
@@ -305,7 +341,8 @@ let ozFiles=[],ozRecorder,ozStream,ozPrevious='',ozBusy=false;
 const ozStatus=t=>oz('Status').textContent=t;
 const ozList=()=>oz('Files').textContent=ozFiles.map(f=>f.name).join(' | ');
 const ozOpen=()=>{if(!studio.open)studio.showModal()};
-for(const host of [$('.library-actions'),$('.chat-tools')]){const b=document.createElement('button');b.type='button';b.className='oz-studio-launch';b.textContent='✧ ניתוח ותמלול קבצים';b.onclick=ozOpen;host.append(b)}
+$('#ozStudioMenu').onclick=ozOpen;
+for(const host of [$('.chat-tools')]){const b=document.createElement('button');b.type='button';b.className='oz-studio-launch';b.textContent='✧ ניתוח ותמלול קבצים';b.onclick=ozOpen;host.append(b)}
 oz('Close').onclick=()=>studio.close();
 const ozAutoSavedFiles=new WeakSet();
 oz('File').onchange=e=>{ozFiles=Array.from(e.target.files);ozList();if(ozActorUid){const actor=ozActorUid;void (async()=>{for(const file of ozFiles.slice()) {if(ozActorUid!==actor)break;try{await storeLocalFile(file);ozAutoSavedFiles.add(file)}catch(error){ozStatus(ozCloudError(error))}}})();}};
@@ -399,7 +436,7 @@ if (/\bwv\b/.test(navigator.userAgent)) {
 }
 accountDialog.addEventListener("close",()=>{ozAccountForm.reset();ozAccountStatus.textContent=""});
 ozAccount.onclick = async () => {
-  $("#menuPop").classList.remove("open");
+  setOzMenu(false);
   try {
     const {auth,authApi}=await getOzFirebase();
     if(auth.currentUser&&!auth.currentUser.emailVerified){if(!verifyDialog.open)verifyDialog.showModal();return;}
@@ -527,9 +564,7 @@ cloudDialog.className="oz-dialog";
 cloudDialog.innerHTML='<h2>ספרייה בענן</h2><p>הקבצים זמינים רק בחשבון שלך. קבצים חדשים שמוסיפים כשמחוברים נשמרים קודם במכשיר ומסתנכרנים לענן. עיבוד ב־AI הוא פעולה נפרדת.</p><div class="library-actions"><label class="select-btn">העלאה לענן<input type="file" id="ozCloudFile" accept="image/*,audio/*,video/*,.pdf,.docx,.txt,.md,.json,.csv" multiple hidden></label><button type="button" id="ozCloudRefresh">רענון</button><button type="button" id="ozCloudClose">סגירה</button></div><p id="ozCloudStatus" role="status" aria-live="polite"></p><div id="ozCloudList"></div>';
 document.body.append(cloudDialog);
 const ozCloudStatus=$("#ozCloudStatus"),ozCloudList=$("#ozCloudList"),ozCloudInput=$("#ozCloudFile");
-const cloudButton=document.createElement("button");
-cloudButton.type="button";cloudButton.textContent="☁ ספרייה בענן";
-$(".library-actions").append(cloudButton);
+const cloudButton=$("#ozCloudButton");
 function ozCloudCollection(c){return c.fs.collection(c.db,"ozUsers",c.uid,"files")}
 function ozCloudRef(c,id){return c.storage.ref(c.bucket,"ozUsers/"+c.uid+"/files/"+id)}
 let cloudView=0, cloudUpload=false;
@@ -756,7 +791,7 @@ ozLibrarySearch.className="library-actions";
 ozLibrarySearch.style.alignItems="center";
 ozLibrarySearch.classList.add("oz-library-search");
 ozLibrarySearch.innerHTML='<input type="search" aria-label="חיפוש בספרייה שלי" placeholder="חיפוש לפי שם או תוכן" style="min-width:0;flex:1;padding:.65rem .75rem;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-size:1rem" required><button type="submit">חיפוש בספרייה</button>';
-$(".library-actions").after(ozLibrarySearch);
+$("#ozLibrarySection").before(ozLibrarySearch);
 ozLibrarySearch.onsubmit=e=>{e.preventDefault();void ozFindInLibrary(ozLibrarySearch.querySelector("input").value)};
 window.addEventListener("online",()=>void runOzSync());
 
