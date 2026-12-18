@@ -1,0 +1,172 @@
+/* Oz study desk: desktop and mobile, no changes to the editor or print output. */
+@media screen {
+  :root {
+    --oz-accent: #365f50;
+    --oz-accent-hover: #274b3e;
+    --oz-soft: #ecf2eb;
+    --oz-muted-ink: #526358;
+    --oz-focus: #9a6230;
+    --oz-elevation: 0 16px 44px #26382915;
+  }
+  body.dark {
+    --oz-soft: #273830;
+    --oz-muted-ink: #adbfaf;
+    --oz-focus: #e2b981;
+    --oz-elevation: 0 16px 44px #0005;
+  }
+  :where(button,input,select,textarea,summary):focus-visible {
+    outline: 2px solid var(--oz-focus);
+    outline-offset: 3px;
+  }
+  :where(button,input,select,textarea) { max-inline-size: 100%; }
+  :where(button):disabled { cursor: not-allowed; opacity: .62; }
+  .app { min-block-size: 100dvh; }
+  main { inline-size: 100%; max-inline-size: 84rem; margin-inline: auto; }
+  .topbar { margin-block-end: 18px; }
+  .welcome {
+    display: flex !important;
+    align-items: flex-start;
+    margin: 0 0 18px;
+    padding: clamp(19px, 4vw, 38px);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: linear-gradient(118deg, var(--oz-soft), var(--paper) 75%);
+    box-shadow: var(--oz-elevation);
+  }
+  .welcome h1 {
+    font-size: clamp(1.65rem, 3vw, 2.5rem);
+    line-height: 1.15;
+    color: var(--ink);
+  }
+  .welcome p, .welcome .date { color: var(--oz-muted-ink); }
+  .panel, .assistant-panel { border-radius: 20px; box-shadow: var(--oz-elevation); }
+  .panel-head { column-gap: 10px; }
+  .doc-row { align-items: center; }
+  .doc-row b, .doc-row small { overflow-wrap: anywhere; }
+  .empty-note {
+    padding: clamp(16px, 3vw, 24px);
+    border: 1px dashed var(--line);
+    border-radius: 14px;
+    color: var(--oz-muted-ink);
+    line-height: 1.7;
+  }
+  main > .library-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+    gap: 10px;
+    margin: 0 0 20px;
+  }
+  main > .library-actions button {
+    min-block-size: 54px;
+    border-radius: 13px;
+    font-weight: 700;
+    padding: 12px 10px;
+  }
+  :is(#libUpload,.oz-studio-launch,#ozExtract,#ozProcess) {
+    background: var(--oz-accent) !important;
+    border-color: var(--oz-accent) !important;
+    color: #fff !important;
+  }
+  :is(#libUpload,.oz-studio-launch,#ozExtract,#ozProcess):hover:not(:disabled) {
+    background: var(--oz-accent-hover) !important;
+    border-color: var(--oz-accent-hover) !important;
+  }
+  .chat-head { background: var(--oz-soft); }
+  .chat-tools button, .chat-attachments .select-btn {
+    min-block-size: 38px;
+    max-inline-size: 100%;
+  }
+  .chat-attachment-chip { overflow-wrap: anywhere; }
+  .chat-messages { overscroll-behavior: contain; }
+  dialog:has(#ozFile) {
+    border-radius: 20px !important;
+    box-shadow: var(--oz-elevation);
+    padding: clamp(14px, 3vw, 28px) !important;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+  dialog:has(#ozFile)::backdrop { background: #17272087; }
+  dialog:has(#ozFile) h2 {
+    margin: 0;
+    color: var(--ink);
+    line-height: 1.25;
+    font-size: clamp(1.25rem, 2.6vw, 1.9rem);
+  }
+  dialog:has(#ozFile) h2 + p {
+    margin: 6px 0 14px;
+    color: var(--oz-muted-ink);
+  }
+  dialog:has(#ozFile) label { display: block; font-weight: 700; }
+  dialog:has(#ozFile) :is(input,select,textarea) {
+    display: block;
+    inline-size: 100%;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 10px 12px;
+    margin: 6px 0 13px;
+    font: inherit;
+  }
+  dialog:has(#ozFile) .editor-area { min-block-size: 9rem; }
+  #ozFile { background: var(--oz-soft) !important; }
+  #ozFile::file-selector-button {
+    font: inherit;
+    border: 0;
+    border-radius: 8px;
+    margin-inline-end: 8px;
+    color: #fff;
+    background: var(--oz-accent);
+    padding: 8px;
+    cursor: pointer;
+  }
+  #ozFiles, #ozStatus { overflow-wrap: anywhere; }
+  #ozStatus:not(:empty) {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--oz-soft);
+    color: var(--ink);
+  }
+  dialog:has(#ozFile) .library-actions button { min-block-size: 42px; }
+  @media (max-width: 620px) {
+    main { padding-inline: 13px; padding-block-end: max(88px, env(safe-area-inset-bottom)); }
+    .topbar { align-items: flex-start; gap: 9px; }
+    .topbar > div { min-inline-size: 0; }
+    .crumb { overflow-wrap: anywhere; }
+    main > .library-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    main > .library-actions button { line-height: 1.35; white-space: normal; }
+    .chat-panel {
+      width: auto;
+      left: 7px;
+      right: 7px;
+      bottom: max(76px, calc(68px + env(safe-area-inset-bottom)));
+      height: min(78dvh, calc(100dvh - 88px - env(safe-area-inset-top)));
+    }
+    .chat-tools {
+      overflow-x: auto;
+      flex-wrap: nowrap;
+      scrollbar-width: thin;
+      padding-block: 5px;
+    }
+    .chat-tools button { flex: none; white-space: nowrap; }
+    .assistant-fab { bottom: max(15px, env(safe-area-inset-bottom)); }
+    dialog:has(#ozFile) {
+      inline-size: min(100% - 16px, 760px) !important;
+      max-block-size: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .assistant-fab, .chat-panel, .quick-card { animation: none; transition: none; }
+  }
+}
+
+@media screen {
+.oz-dialog {color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,4vw,30px);width:min(660px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-shadow:var(--shadow)}
+.oz-dialog::backdrop {background:#15251db0}
+.oz-dialog input:not([hidden]) {display:block;width:100%;padding:.75rem;margin:.3rem 0 .75rem;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font-size:1rem;text-align:start}
+.oz-dialog label.select-btn {cursor:pointer}
+.oz-cloud-row {display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:.65rem 0}
+.oz-cloud-row span {overflow-wrap:anywhere;min-width:0}
+.oz-cloud-row button {border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:9px;padding:.55rem .7rem;cursor:pointer}
+#ozStudio details {margin-block:.75rem}
+}
