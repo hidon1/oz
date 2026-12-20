@@ -78,6 +78,7 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
 .chat-compose .chat-library-picker{bottom:calc(100% + 5px);text-align:start}
 @media(max-width:380px){.chat-compose{padding-inline:6px}.chat-compose form{gap:1px}}
 .chat-head{flex-shrink:0}.chat-head #closeChat{flex:0 0 44px;min-height:44px;padding:0}#historyTab,.history-list,.chat-messages{flex:1;min-height:0}.history-list,.chat-messages{overscroll-behavior:contain}
+.oz-followup-choices{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.oz-followup-choices button{min-height:38px;text-align:start;white-space:normal}
 </style>
   <link rel="stylesheet" href="./oz-responsive.css">
   <link rel="stylesheet" href="./oz-design.css?v=cloud-library-2">
@@ -412,6 +413,33 @@ function ozChatStatus(row,chat,message){
       };
       row.append(document.createElement("br"),b);
     }
+    function ozFollowupChoices(items){
+      if(!Array.isArray(items)||items.length<2||items.length>4)return [];
+      const clean=items.map(item=>typeof item==="string"?item.trim().replace(/\s+/gu," "):"");
+      if(clean.some(item=>item.length<3||item.length>96||!/[א-ת]/u.test(item)||/[<>*#`\[\]{}]|https?:/iu.test(item)||/^(?:כן|לא|בסדר|כן בבקשה)[.!]?$/u.test(item)))return [];
+      return new Set(clean.map(x=>x.replace(/[.!?]+$/u,""))).size===clean.length?clean:[];
+    }
+    function ozDecodeFollowups(raw){
+      const marker=String(raw).search(/(?:^|\r?\n)OZ_FOLLOWUP:/u);
+      if(marker<0)return {text:raw,choices:[]};
+      const body=raw.slice(0,marker).trim(),payload=raw.slice(marker).trim().slice("OZ_FOLLOWUP:".length).trim();
+      try{return {text:body,choices:/[?？]$/u.test(body)&&payload.length<=550?ozFollowupChoices(JSON.parse(payload)):[]}}
+      catch{return {text:body,choices:[]}}
+    }
+    function ozRenderFollowups(row,chat,message){
+      const choices=ozFollowupChoices(message.followupChoices),owner=window.ozChatStorageKey;
+      if(!choices.length||chat.messages.at(-1)!==message)return false;
+      const group=document.createElement("div");group.className="oz-followup-choices";group.setAttribute("role","group");group.setAttribute("aria-label","אפשרויות תשובה");
+      for(const choice of choices){
+        const b=document.createElement("button");b.type="button";b.className="select-btn";b.textContent=choice;
+        b.onclick=()=>{
+          if(owner!==window.ozChatStorageKey||currentChat()!==chat||chat.messages.at(-1)!==message)return;
+          window.ozSendFollowup?.(choice);
+        };
+        group.append(b);
+      }
+      row.append(group);return true;
+    }
     function renderChat(startAtTop=false){
       const c=currentChat(),box=$('#chatMessages');
       const key=JSON.stringify([window.ozChatStorageKey??null,c?.id??null]);
@@ -424,7 +452,7 @@ function ozChatStatus(row,chat,message){
       for(const m of c.messages){
         const row=document.createElement('div');row.className='bubble '+(m.role==='user'?'user':'assistant');
         if(m.role==='user'){row.textContent=String(m.text??'');ozRenderSentFiles(row,m);ozChatStatus(row,c,m)}
-        else{const copy=document.createElement('div');copy.className='bubble-copy';ozFormatAnswer(copy,m.text);row.append(copy);ozChatAction(row,c,m)}
+        else{const copy=document.createElement('div');copy.className='bubble-copy';ozFormatAnswer(copy,m.text);row.append(copy);if(!ozRenderFollowups(row,c,m))ozChatAction(row,c,m)}
         box.append(row)
       }
       box.scrollTop=startAtTop?0:keep?oldTop:box.scrollHeight;
@@ -498,6 +526,13 @@ window.addLocalFile=storeLocalFile;
 
  $$('[data-action="write"]').forEach(b=>b.onclick=()=>editDocument(null));
 const chatSelectedFiles=new Map(),chatLocalFiles=new Map();
+window.ozSendFollowup=choice=>{
+ const form=$("#chatForm"),input=$("#chatInput");
+ if(ozChatBusy||window.ozLiveChatTurn||form.querySelector(".send-btn").disabled)return;
+ if(input.value.trim()){toast("יש טיוטה בתיבת ההקלדה. שלח אותה או נקה אותה לפני בחירה.");return;}
+ if(chatSelectedFiles.size||chatLocalFiles.size){toast("כדי לשלוח רק את התשובה, הסר קודם את הקבצים המצורפים.");return;}
+ input.value=choice;form.requestSubmit();
+};
 const chatAttachInput=$('#chatAttachFile'),chatAttachedList=$('#chatAttachedList');
 const chatMore=$('#chatMore');
 let ozShareDialog,ozShareModule;
@@ -1168,13 +1203,14 @@ $("#chatForm").onsubmit = async event => {
     if(attached.length&&currentChat()===chat)hint.textContent="שולח את הבקשה לעוזר…";
     if(!belongs())return;
     const contents=[...history,{role:"user",parts:[{text:ozSourceMessage(context,evidence)},...attachmentParts]}];
-    const response=await ozFirebaseGenerate("gemini-3.5-flash-lite",contents,{maxOutputTokens:["short","review"].includes(intent)?900:4096},ozChatSystemInstruction+"\nמטרת המענה: "+goals[intent],actor);
+    const response=await ozFirebaseGenerate("gemini-3.5-flash-lite",contents,{maxOutputTokens:["short","review"].includes(intent)?900:4096},ozChatSystemInstruction+"\nמטרת המענה: "+goals[intent]+(["short","review"].includes(intent)?"\nכאשר פרט חסר באמת משנה את התשובה, שאל בסוף שאלה אחת ממוקדת. רק אם יש 2–4 תשובות סבירות ושונות, הוסף בשורה האחרונה בלבד OZ_FOLLOWUP: ואחריו מערך JSON תקין של 2–4 מחרוזות עבריות קצרות מפי המשתמש. אל תיתן כן/לא לבד; למשל השאלה יכולה להבחין בין עציץ המונח על אדמה לעציץ על רצפה, והאפשרויות ייכתבו כמו ״העציץ על אדמה״. בלי צורך בהבהרה, אל תוסיף את השורה.":"") ,actor);
     const raw=response.candidates?.[0]?.content?.parts?.filter(part=>!part.thought).map(part=>part.text||"").join("").trim();
     if(!belongs())return;
     if(!raw)throw Error("לא התקבלה תשובה.");
     turn.delivery="sent";
-    const answer=safeOzChatAnswer(raw);
+    const safe=safeOzChatAnswer(raw),decoded=ozDecodeFollowups(safe),answer=decoded.text||"איזה פרט תרצה לברר?";
     const message={id:crypto.randomUUID(),role:"assistant",text:answer,createdAt:Date.now(),evidence};
+    if(decoded.choices.length&&["short","review"].includes(intent))message.followupChoices=decoded.choices;
     if(intent==="write"||intent==="edit")message.ozDraft=true;
     if(intent==="review"){
       ozOffersByMessage.set(message,"edit");
