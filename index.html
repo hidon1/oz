@@ -77,6 +77,7 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
 .chat-compose .chat-attached-list:empty,.chat-compose .chat-hint:empty{display:none}
 .chat-compose .chat-library-picker{bottom:calc(100% + 5px);text-align:start}
 @media(max-width:380px){.chat-compose{padding-inline:6px}.chat-compose form{gap:1px}}
+.chat-head{flex-shrink:0}.chat-head #closeChat{flex:0 0 44px;min-height:44px;padding:0}#historyTab,.history-list,.chat-messages{flex:1;min-height:0}.history-list,.chat-messages{overscroll-behavior:contain}
 </style>
   <link rel="stylesheet" href="./oz-responsive.css">
   <link rel="stylesheet" href="./oz-design.css?v=cloud-library-2">
@@ -160,7 +161,7 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
   <input type="file" id="fileInput" accept=".pdf,.txt,.md,.doc,.docx,application/pdf,text/plain" multiple hidden>
   <button class="assistant-fab" id="assistantFab" aria-label="פתיחת העוזר האישי"><span class="fab-icon">✧</span><span class="fab-copy"><b>העוזר האישי</b><small>לשאול, ללמוד ולכתוב</small></span></button>
   <section class="chat-panel" id="chatPanel" aria-label="העוזר האישי" aria-hidden="true">
-    <header class="chat-head"><div class="chat-avatar">✧</div><div class="chat-title"><b>העוזר האישי</b><small>עוזר ללימוד ולכתיבת חבורות</small></div><button id="newChat" title="שיחה חדשה" aria-label="שיחה חדשה">＋</button><button id="closeChat" title="סגירה" aria-label="סגירת הצ׳אט">×</button></header>
+    <header class="chat-head"><div class="chat-avatar">✧</div><div class="chat-title"><b>העוזר האישי</b><small>עוזר ללימוד ולכתיבת חבורות</small></div><button id="newChat" title="שיחה חדשה" aria-label="שיחה חדשה">＋</button><button type="button" id="closeChat" title="סגירה" aria-label="סגירת הצ׳אט">×</button></header>
     <nav class="chat-tabs" aria-label="כלי העוזר"><button class="chat-tab active" data-tab="conversation">שיחה</button><button class="chat-tab" data-tab="history">היסטוריה</button><button class="chat-tab" data-tab="memory">זיכרון אישי</button></nav>
     <select id="studyMode" class="mode-select" aria-label="מצב לימוד"><option value="short" selected>שאלה קצרה</option><option value="write">כתיבת חבורה</option><option value="sources">איתור ראשונים ואחרונים</option><option value="edit">עריכה ודיוק</option><option value="debate">עיון ופלפול</option><option value="voice">חברותא קולית</option></select>
     <div class="chat-content active" id="conversationTab">
@@ -298,7 +299,13 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
     function newChat(){const c={id:crypto.randomUUID(),title:'שיחה חדשה',updated:Date.now(),messages:[]};state.chats.unshift(c);state.activeChatId=c.id;saveChats();renderChat();switchChatTab('conversation')}
     function currentChat(){return state.chats.find(c=>c.id===state.activeChatId)}
     function openChat(){if(!state.activeChatId){if(state.chats.length)state.activeChatId=state.chats[0].id;else newChat()}$('#chatPanel').classList.add('open');$('#chatPanel').setAttribute('aria-hidden','false');renderChat()}
-    function closeChat(){closeCompactChatTools();$('#chatPanel').classList.remove('open');$('#chatPanel').setAttribute('aria-hidden','true')}
+    function closeCompactChatTools(){const more=$(".chat-more");if(more)more.open=false;$(".chat-library-picker")?.remove()}
+    function closeChat(){
+      const panel=$('#chatPanel'),restoreFocus=panel.contains(document.activeElement);
+      panel.classList.remove('open');panel.setAttribute('aria-hidden','true');
+      closeCompactChatTools();
+      if(restoreFocus)$('#assistantFab').focus({preventScroll:true});
+    }
     function switchChatTab(tab){closeCompactChatTools();$$('.chat-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$$('.chat-content').forEach(c=>c.classList.toggle('active',c.id===tab+'Tab'));if(tab==='history')renderHistory();if(tab==='memory')$('#memoryInput').value=localStorage.getItem('beitMidrashMemory')||''}
     function ozFormatAnswer(container, raw){
   const make=(tag,parent)=>{const node=document.createElement(tag);parent.append(node);return node};
@@ -386,8 +393,11 @@ function ozChatStatus(row,chat,message){
       };
       row.append(document.createElement("br"),b);
     }
-    function renderChat(){
+    function renderChat(startAtTop=false){
       const c=currentChat(),box=$('#chatMessages');
+      const key=JSON.stringify([window.ozChatStorageKey??null,c?.id??null]);
+      const oldTop=box.scrollTop, keep=box.dataset.chatKey===key&&box.scrollHeight-box.clientHeight-oldTop>48;
+      box.dataset.chatKey=key;
       box.innerHTML='<div class="chat-welcome"><b>שלום, איך אפשר לעזור בלימוד?</b>אפשר לשאול על סוגיה, להביא מראה מקום או לנסח מהלך לחבורה.</div>';
       if(!c)return;
       void window.ozChatSync?.observe(c);
@@ -397,10 +407,28 @@ function ozChatStatus(row,chat,message){
         else{const copy=document.createElement('div');copy.className='bubble-copy';ozFormatAnswer(copy,m.text);row.append(copy);ozChatAction(row,c,m)}
         box.append(row)
       }
-      box.scrollTop=box.scrollHeight;
+      box.scrollTop=startAtTop?0:keep?oldTop:box.scrollHeight;
       void window.ozRenderChatEvidence?.(box,c.messages)
     }
-    function renderHistory(){const list=$('#historyList');if(!state.chats.length){list.innerHTML='<div class="empty-note">השיחות שלך יופיעו כאן.</div>';return}list.innerHTML=state.chats.map(c=>`<div class="history-item"><button style="flex:1;min-width:0;border:0;background:transparent;text-align:right;color:inherit" data-open-chat="${c.id}"><b>${escapeHtml(c.title)}</b><small>${new Date(c.updated).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})} · ${c.messages.length} הודעות</small></button><button class="delete-chat" data-delete-chat="${c.id}" aria-label="מחיקת שיחה">⌫</button></div>`).join('');$$('[data-open-chat]').forEach(b=>b.onclick=()=>{state.activeChatId=b.dataset.openChat;switchChatTab('conversation');renderChat()});$$('[data-delete-chat]').forEach(b=>b.onclick=()=>{state.chats=state.chats.filter(c=>c.id!==b.dataset.deleteChat);if(state.activeChatId===b.dataset.deleteChat)state.activeChatId=state.chats[0]?.id||null;saveChats();renderHistory();renderChat()})}
+    function renderHistory(){
+      const list=$('#historyList'),owner=window.ozChatStorageKey, top=list.scrollTop;
+      list.replaceChildren();
+      if(!state.chats.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='לא נמצאו שיחות שמורות במכשיר הזה במצב הנוכחי.';list.append(empty);return}
+      const batch=document.createDocumentFragment();
+      for(const chat of [...state.chats].sort((a,b)=>(b.updated||0)-(a.updated||0))){
+        const row=document.createElement('div'),open=document.createElement('button'),del=document.createElement('button');
+        const title=document.createElement('b'),meta=document.createElement('small');
+        row.className='history-item';open.type=del.type='button';open.className='open-chat';open.style.cssText='flex:1;min-width:0;border:0;background:transparent;text-align:right;color:inherit';
+        title.textContent=chat.title||'שיחה ללא שם';const date=new Date(chat.updated);
+        meta.textContent=(Number.isNaN(date.getTime())?'':date.toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})+' · ')+chat.messages.length+' הודעות';
+        open.append(title,meta);del.className='delete-chat';del.textContent='⌫';del.setAttribute('aria-label','מחיקת שיחה');
+        const stillCurrent=()=>owner===window.ozChatStorageKey&&state.chats.includes(chat);
+        open.onclick=()=>{if(!stillCurrent())return;state.activeChatId=chat.id;switchChatTab('conversation');renderChat(true)};
+        del.onclick=()=>{if(!stillCurrent())return;state.chats=state.chats.filter(c=>c!==chat);if(state.activeChatId===chat.id)state.activeChatId=state.chats[0]?.id||null;saveChats();renderHistory();renderChat()};
+        row.append(open,del);batch.append(row);
+      }
+      list.append(batch);list.scrollTop=top;
+    }
     $('#assistantFab').onclick=()=>$('#chatPanel').classList.contains('open')?closeChat():openChat();$('#closeChat').onclick=closeChat;$('#newChat').onclick=newChat;$$('.chat-tab').forEach(b=>b.onclick=()=>switchChatTab(b.dataset.tab));
     $('#chatForm').onsubmit=e=>{e.preventDefault();$('.chat-hint').textContent='העוזר ממתין לחיבור חדש. לא נשלחה בקשה.';};
     $('#saveMemory').onclick=()=>{localStorage.setItem('beitMidrashMemory',$('#memoryInput').value.trim());$('#memoryStatus').textContent='הזיכרון האישי נשמר במכשיר הזה.';toast('הזיכרון האישי נשמר')};$('#clearMemory').onclick=()=>{$('#memoryInput').value='';localStorage.removeItem('beitMidrashMemory');$('#memoryStatus').textContent='הזיכרון נמחק מהמכשיר הזה.';toast('הזיכרון האישי נוקה')};
@@ -465,7 +493,6 @@ $("#ozShareChat").onclick=async()=>{
   ozShareDialog=openShareDialog({messages:chat.messages,stillCurrent,returnFocus:()=>{if(stillCurrent())chatMore.querySelector("summary")?.focus()}});
  } catch {toast("לא ניתן לפתוח את אפשרויות השיתוף כרגע.")}
 };
-function closeCompactChatTools(){chatMore.open=false;$('.chat-library-picker')?.remove()}
 $('#chatAttachLocal').onclick=()=>chatAttachInput.click();
 chatMore.querySelector('summary').addEventListener('click',()=>$('.chat-library-picker')?.remove());
 chatMore.querySelector('.chat-tools').addEventListener('click',event=>{if(event.target.closest('button'))chatMore.open=false});
