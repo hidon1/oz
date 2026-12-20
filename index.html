@@ -95,6 +95,7 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
 <style>
 .oz-sent-files .oz-attachment-open,.chat-attachment-chip .oz-attachment-open{color:inherit;width:auto;max-width:100%;height:auto;min-height:32px;padding:4px 6px;border-radius:8px;overflow-wrap:anywhere;white-space:normal;cursor:pointer;background:transparent;font:inherit}
 .oz-attachment-open:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#pdfModal{z-index:50}
 #pdfModal .pdf-tools a.select-btn{display:inline-block;text-decoration:none;font-weight:700}
 #pdfModal .pdf-page{overflow-wrap:anywhere}
 </style>
@@ -620,9 +621,9 @@ $('#chatAttachLibrary').onclick=()=>{$('.chat-library-picker')?.remove();if(!sta
        canvas.width=Math.max(1,Math.floor(viewport.width*ratio));canvas.height=Math.max(1,Math.floor(viewport.height*ratio));
        canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';
        renderTask=page.render({canvasContext:canvas.getContext('2d'),viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0]});
-       await renderTask.promise;if(disposed||id!==drawId)return;
+       await ozDocumentDeadline(()=>renderTask.promise,9000,'עמוד ה־PDF לא הגיב בזמן.');if(disposed||id!==drawId)return;
        stage.replaceChildren(canvas);stage.style.zoom=zoom+'%';body.scrollTop=0
-     }catch(e){if(!disposed&&id===drawId&&e.name!=='RenderingCancelledException')info('לא ניתן להציג את העמוד. הקובץ נשאר בספרייה.')}
+     }catch(e){if(!disposed&&id===drawId&&e.name!=='RenderingCancelledException'){try{renderTask?.cancel()}catch{}info('לא ניתן להציג את העמוד. אפשר להוריד את הקובץ המקורי.')}}
    }
    void (async()=>{
      try{
