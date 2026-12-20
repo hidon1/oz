@@ -1,0 +1,27 @@
+
+.oz-dialog.oz-chat-share{direction:rtl;background:var(--paper,#fff);color:var(--ink,#18201d);width:min(calc(100vw - 24px),680px);max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line,#dce4df);border-radius:17px;overflow:auto;overscroll-behavior:contain}
+.oz-chat-share::backdrop{background:#192420a6}
+.oz-share-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px;border-bottom:1px solid var(--line,#dce4df);background:var(--bg,#f6f9f7)}
+.oz-share-heading h2,.oz-share-heading p{margin:0}.oz-share-heading p{margin-top:4px}
+.oz-share-content{display:grid;gap:12px;padding:16px}
+.oz-share-content textarea{width:100%;max-width:100%;resize:vertical;font:inherit;color:var(--ink,#18201d);background:var(--paper,#fff);border:1px solid var(--line,#dce4df);border-radius:10px;padding:9px 11px;line-height:1.6}
+.oz-share-content .oz-share-url{margin-top:10px;overflow-wrap:anywhere}
+.oz-share-actions{display:flex;gap:7px;flex-wrap:wrap}
+.oz-chat-share button{min-height:43px;padding:7px 11px;border:1px solid var(--line,#dce4df);border-radius:9px;background:var(--paper,#fff);color:var(--ink,#18201d);font:inherit}
+.oz-chat-share button:disabled{opacity:.55;cursor:not-allowed}
+.oz-chat-share button.oz-share-primary{background:#315d50;color:white;border-color:#315d50}
+.oz-share-link{background:var(--bg,#f6f9f7);border-radius:10px;border:1px solid var(--line,#dce4df);padding:9px 11px}
+.oz-share-link summary{cursor:pointer;font-weight:700}
+.oz-share-link .oz-share-note{margin:7px 0}
+.oz-share-note,.oz-share-status{margin:0;font-size:.92em;line-height:1.55}
+.oz-share-status:empty{display:none}
+.oz-share-ack{display:flex;gap:7px;align-items:flex-start;margin:9px 0}
+.oz-share-ack input{margin-top:5px}
+body.oz-shared-view{background:#f0f5f2;color:#172720;margin:0;padding:22px;font-family:Arial,sans-serif;line-height:1.6}
+.oz-shared-shell{margin:0 auto;max-width:760px}
+.oz-shared-shell h1{font-size:clamp(25px,6vw,36px);line-height:1.15;margin:0 0 8px}
+.oz-shared-shell header p{margin:0 0 16px;color:#40584e}
+.oz-shared-chat{display:grid;gap:12px}
+.oz-shared-message{min-width:0;background:#fff;border:1px solid #d7e1da;border-radius:13px;padding:13px 16px}
+.oz-shared-message h2{font-size:1.03em;margin:0 0 5px}
+.oz-shared-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;unicode-bidi:plaintext}

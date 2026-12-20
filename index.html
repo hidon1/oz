@@ -73,6 +73,7 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
   <link rel="stylesheet" href="./oz-responsive.css">
   <link rel="stylesheet" href="./oz-design.css?v=cloud-library-2">
   <link rel="stylesheet" href="./oz-forum.css?v=1">
+  <link rel="stylesheet" href="./oz-chat-share.css?v=1">
   <link rel="stylesheet" href="./oz-chav-editor.css?v=1">
 <style>
 .oz-chat-evidence{display:grid;gap:7px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:var(--paper);color:var(--ink);font-size:.87em;overflow-wrap:anywhere}
@@ -168,6 +169,7 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
               <hr>
               <button type="button" id="readBtn">הקראה</button>
               <button type="button" id="saveAnswer">שמירת תשובה כחבורה</button>
+              <button type="button" id="ozShareChat">שיתוף שיחה</button>
               <button type="button" id="useDoc">עיון בחבורה פתוחה</button>
             </div>
           </details>
@@ -403,6 +405,19 @@ window.addLocalFile=storeLocalFile;
 const chatSelectedFiles=new Map(),chatLocalFiles=new Map();
 const chatAttachInput=$('#chatAttachFile'),chatAttachedList=$('#chatAttachedList');
 const chatMore=$('#chatMore');
+let ozShareDialog,ozShareModule;
+$("#ozShareChat").onclick=async()=>{
+ const chat=currentChat(), owner=window.ozChatStorageKey, actor=ozActorUid;
+ const stillCurrent=()=>currentChat()===chat&&owner===window.ozChatStorageKey&&actor===ozActorUid;
+ if(!chat?.messages.some(m=>(m.role==="user"||m.role==="assistant")&&typeof m.text==="string"&&m.text.trim()))return toast("עדיין אין הודעות לשיתוף.");
+ if(ozShareDialog?.open)return;
+ closeCompactChatTools();
+ try {
+  const {openShareDialog}=await (ozShareModule??=import("./oz-chat-share.js?v=1").catch(error=>{ozShareModule=null;throw error}));
+  if(!stillCurrent()||ozShareDialog?.open)return;
+  ozShareDialog=openShareDialog({messages:chat.messages,stillCurrent,returnFocus:()=>{if(stillCurrent())chatMore.querySelector("summary")?.focus()}});
+ } catch {toast("לא ניתן לפתוח את אפשרויות השיתוף כרגע.")}
+};
 function closeCompactChatTools(){chatMore.open=false;$('.chat-library-picker')?.remove()}
 $('#chatAttachLocal').onclick=()=>chatAttachInput.click();
 chatMore.querySelector('summary').addEventListener('click',()=>$('.chat-library-picker')?.remove());
@@ -607,6 +622,7 @@ getOzFirebase().then(({auth, authApi}) => {
   authApi.onAuthStateChanged(auth, user => {
     const uid=user?.uid||null;
     if(uid!==ozActorUid){
+      if(ozShareDialog?.open)ozShareDialog.close();
       ozActorUid=uid;window.ozChatStorageKey=uid?'oz-chats:'+uid:'beitMidrashChats';try{state.chats=JSON.parse(localStorage.getItem(window.ozChatStorageKey)||'[]')}catch{state.chats=[]}state.activeChatId=null;$("#chatInput").value="";$(".chat-hint").textContent="";window.ozChatRetryId=null;renderChat();renderHistory();
       state.files=state.files.filter(x=>!x.cloudUid||x.cloudUid===uid);closeDoc();
       chatSelectedFiles.clear();chatLocalFiles.clear();showChatAttachments();ozFiles=[];oz('File').value='';ozList();oz('Original').value='';oz('Result').value='';
