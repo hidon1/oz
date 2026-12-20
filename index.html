@@ -91,6 +91,12 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
 .oz-chat-evidence small,.oz-chat-search-help{display:block;color:var(--muted)}
 .oz-chat-evidence blockquote{border-inline-start:3px solid var(--line);margin:5px 0;padding:3px 7px;white-space:pre-wrap}
 </style>
+<style>
+.oz-sent-files .oz-attachment-open,.chat-attachment-chip .oz-attachment-open{color:inherit;width:auto;max-width:100%;height:auto;min-height:32px;padding:4px 6px;border-radius:8px;overflow-wrap:anywhere;white-space:normal;cursor:pointer;background:transparent;font:inherit}
+.oz-attachment-open:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#pdfModal .pdf-tools a.select-btn{display:inline-block;text-decoration:none;font-weight:700}
+#pdfModal .pdf-page{overflow-wrap:anywhere}
+</style>
 </head>
 <body>
   <div class="app">
@@ -274,23 +280,27 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
     }
     ozSetPage(ozReadPage());
     function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function formatSize(n){return n<1024*1024?`${Math.max(1,Math.round(n/1024))} KB`:`${(n/1024/1024).toFixed(1)} MB`}
-    let releasePdfView=null;
-    function resetPdfView(){if(releasePdfView){releasePdfView();releasePdfView=null}}
-    function closeDoc(){resetPdfView();state.currentDoc=null;const modal=$('#pdfModal');modal.style.display='none';modal.classList.remove('oz-chav-mode')}
+    let releasePdfView=null, ozDocFocus=null;
+    function resetPdfView(){const release=releasePdfView;releasePdfView=null;try{release?.()}catch{}}
+    function closeDoc(){const modal=$('#pdfModal'),wasOpen=modal.style.display==='grid';resetPdfView();state.currentDoc=null;modal.style.display='none';modal.classList.remove('oz-chav-mode');$('#pdfBody').replaceChildren();if(wasOpen&&ozDocFocus?.isConnected)ozDocFocus.focus({preventScroll:true});ozDocFocus=null}
     function isPdf(f){return f?.type==='application/pdf'||/\.pdf$/i.test(f?.name||'')}
-    function openDoc(id){
-      const f=state.files.find(x=>x.id===id);if(!f)return;
-      resetPdfView();state.currentDoc=f;
-      $('#modalTitle').textContent=f.name;$('#docInfo').textContent=isPdf(f)?'PDF':'מסמך טקסט';
-      $('#editDoc').disabled=isPdf(f);
-      const body=$('#pdfBody');body.replaceChildren();$('#pdfModal').classList.remove('oz-chav-mode');$('#pdfModal').style.display='grid';
-      if(isPdf(f)){window.showLibraryPdf?.(f,body);return}
-      const page=document.createElement('article');page.className='pdf-page';if(window.ozChavEditor&&(f.type==='text/plain'||/\.(txt|md)$/i.test(f.name))&&f.text){page.dataset.ozChavReader='';window.ozChavEditor.renderInto(page,f.text)}else page.textContent=f.text||'לא ניתן להציג תצוגה מקדימה לקובץ זה.';body.append(page)
+    function isDocx(f){return f?.type==='application/vnd.openxmlformats-officedocument.wordprocessingml.document'||/\.docx$/i.test(f?.name||'')}
+    function ozCanEditDoc(f){return !f?.previewOnly&&(f?.type==='text/plain'||/\.(txt|md)$/i.test(f?.name||''))}
+    function openDoc(id){const f=state.files.find(x=>x.id===id);if(f)openDocRecord(f)}
+    function openDocRecord(f){
+      resetPdfView();state.currentDoc=f;zoom=100;
+      $('#modalTitle').textContent=f.name;$('#docInfo').textContent=isPdf(f)?'PDF':isDocx(f)?'Word · תצוגת טקסט':'תצוגת מסמך';
+      $('#editDoc').disabled=!ozCanEditDoc(f);$('#deleteDoc').disabled=!!f.previewOnly;
+      const body=$('#pdfBody'),modal=$('#pdfModal');body.replaceChildren();modal.classList.remove('oz-chav-mode');
+      if(modal.style.display!=='grid')ozDocFocus=document.activeElement;
+      modal.style.display='grid';$('#closeModal').focus({preventScroll:true});
+      if(window.ozShowDocument){window.ozShowDocument(f,body);return}
+      const page=document.createElement('article');page.className='pdf-page';page.textContent=f.text||'קורא המסמכים עדיין נטען. סגור ונסה לפתוח שוב.';body.append(page)
     }
     $('#closeModal').onclick=closeDoc;$('#pdfModal').onclick=e=>{if(e.target.id==='pdfModal')closeDoc()};
-    $('#copyText').onclick=async()=>{if(!state.currentDoc)return;if(state.currentDoc.text){await navigator.clipboard.writeText(state.currentDoc.text);toast('הטקסט הועתק')}else if(isPdf(state.currentDoc))await window.copyLibraryPdfText?.(state.currentDoc);else toast('העתקת טקסט ב-PDF תלויה בתמיכת הדפדפן בקובץ')};
-    let zoom=100;$('#zoomIn').onclick=()=>{zoom=Math.min(170,zoom+10);const p=$('.pdf-page');if(p)p.style.zoom=zoom+'%';toast(`תצוגה ${zoom}%`)};$('#zoomOut').onclick=()=>{zoom=Math.max(70,zoom-10);const p=$('.pdf-page');if(p)p.style.zoom=zoom+'%';toast(`תצוגה ${zoom}%`)};
-    $('#findInDoc').onclick=()=>{const q=prompt('מילה או ביטוי לחיפוש במסמך:');if(!q)return;if(state.currentDoc?.text){const idx=state.currentDoc.text.indexOf(q);if(idx<0)toast('הביטוי לא נמצא במסמך');else{toast(`נמצא במסמך, באזור תו ${idx+1}`)}}else if(isPdf(state.currentDoc))window.findLibraryPdfText?.(state.currentDoc,q);else toast('אין טקסט זמין לחיפוש')};
+    $('#copyText').onclick=async()=>{const f=state.currentDoc;if(!f)return;if(isPdf(f)){await window.copyLibraryPdfText?.(f);return}const value=$('#pdfBody article.pdf-page')?.textContent||f.text;if(!value)return toast('אין טקסט זמין להעתקה');try{await navigator.clipboard.writeText(value);toast('הטקסט הועתק')}catch{toast('לא ניתן להעתיק את הטקסט בדפדפן הזה')}};
+    let zoom=100;$('#zoomIn').onclick=()=>{zoom=Math.min(170,zoom+10);const p=$('#pdfBody .pdf-page');if(p)p.style.zoom=zoom+'%';toast(`תצוגה ${zoom}%`)};$('#zoomOut').onclick=()=>{zoom=Math.max(70,zoom-10);const p=$('#pdfBody .pdf-page');if(p)p.style.zoom=zoom+'%';toast(`תצוגה ${zoom}%`)};
+    $('#findInDoc').onclick=()=>{const f=state.currentDoc;if(!f)return;const q=prompt('מילה או ביטוי לחיפוש במסמך:');if(!q)return;if(isPdf(f)){window.findLibraryPdfText?.(f,q);return}const t=$('#pdfBody article.pdf-page')?.textContent||f.text;toast(t?t.includes(q)?'הביטוי נמצא במסמך':'הביטוי לא נמצא במסמך':'אין טקסט זמין לחיפוש')};
     $('#searchForm').onsubmit=e=>{e.preventDefault();const q=$('#searchInput').value.trim();if(!q){toast('כתוב מה תרצה לחפש');return}const scope=$('#searchScope').value;if(scope==='private'||scope==='all'){const hits=state.files.filter(f=>f.name.includes(q)||(f.text||'').includes(q));if(hits.length){toast(`נמצאו ${hits.length} תוצאות בספרייה האישית`);openDoc(hits[0].id);return}}toast('חיפוש במאגרים יופעל לאחר חיבור אינדקס מקורות.')};
     $('#webSearch').onclick=()=>{const q=$('#searchInput').value.trim();if(!q){toast('כתוב מונח לחיפוש בשורה למעלה');return}window.open('https://www.google.com/search?q='+encodeURIComponent(q+' יהדות'),'_blank','noopener')};
     $$('[data-action="search"]').forEach(b=>b.onclick=()=>{$('#searchInput').focus();$('#searchScope').value='all';window.scrollTo({top:0,behavior:'smooth'})});
@@ -329,14 +339,16 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
   container.replaceChildren(out)
 }
 let ozChatTurnFiles=new WeakMap();
+const ozDocumentTurnFiles=new WeakMap();
 function ozRenderSentFiles(row, message){
   if(!Array.isArray(message.attachmentNames)||!message.attachmentNames.length)return;
   const list=document.createElement("ul");list.className="oz-sent-files";list.setAttribute("aria-label","קבצים שצורפו לשאלה");
-  for(const name of message.attachmentNames.slice(0,20)){
-    const li=document.createElement("li");
-    const icon=document.createElement("span");icon.textContent="📎";icon.setAttribute("aria-hidden","true");
-    const label=document.createElement("bdi");label.textContent=String(name).slice(0,255);
-    li.append(icon,label);list.append(li);
+  for(const [index,name] of message.attachmentNames.slice(0,20).entries()){
+    const li=document.createElement("li"),button=document.createElement("button"),label=document.createElement("bdi");
+    button.type="button";button.className="oz-attachment-open";label.textContent=String(name).slice(0,255);
+    button.append("📎 ",label);button.setAttribute("aria-label","פתיחת "+label.textContent);
+    button.onclick=async()=>{button.disabled=true;try{await window.ozOpenSentAttachment?.(message,index)}finally{button.disabled=false}};
+    li.append(button);list.append(li);
   }
   row.append(list);
 }
@@ -477,21 +489,57 @@ document.addEventListener('keydown',event=>{
   if(event.defaultPrevented||event.key!=='Escape'||!$('#chatPanel').classList.contains('open'))return;
   if(chatMore.open||$('.chat-library-picker')){event.preventDefault();closeCompactChatTools();chatMore.querySelector('summary').focus()}
 });
-function showChatAttachments(){chatAttachedList.innerHTML=[...chatSelectedFiles.values()].map(f=>'<span class="chat-attachment-chip">'+escapeHtml(f.name)+' <button type="button" data-remove-chat-file="'+f.id+'" aria-label="הסר קובץ">×</button></span>').join('')+[...chatLocalFiles.entries()].map(([id,f])=>'<span class="chat-attachment-chip">'+escapeHtml(f.name)+' <button type="button" data-remove-chat-file="'+id+'" aria-label="הסר קובץ">×</button></span>').join('');chatAttachedList.querySelectorAll('[data-remove-chat-file]').forEach(b=>b.onclick=()=>{chatSelectedFiles.delete(b.dataset.removeChatFile);chatLocalFiles.delete(b.dataset.removeChatFile);showChatAttachments()})}
-chatAttachInput.onchange=e=>{for(const file of e.target.files){if(file.size>15*1024*1024){toast('קובץ גדול מדי לצירוף זמני (עד 15MB)');continue}chatLocalFiles.set(crypto.randomUUID(),file);if(ozActorUid)void storeLocalFile(file).catch(error=>toast(ozCloudError(error)))}chatAttachInput.value='';showChatAttachments()};
-$('#chatAttachLibrary').onclick=()=>{$('.chat-library-picker')?.remove();if(!state.files.length){toast('אין קבצים בספרייה האישית');return}const wrap=document.createElement('div');wrap.className='chat-library-picker';const title=document.createElement('strong');title.textContent='בחר קבצים מהספרייה';wrap.append(title);for(const f of state.files){const b=document.createElement('button');b.type='button';b.className='select-btn';b.textContent=(chatSelectedFiles.has(f.id)?'✓ ':'')+f.name;b.onclick=()=>{if(chatSelectedFiles.has(f.id))chatSelectedFiles.delete(f.id);else chatSelectedFiles.set(f.id,f);showChatAttachments();wrap.remove();chatMore.querySelector("summary").focus()};wrap.append(b)}const close=document.createElement('button');close.type='button';close.textContent='סגור';close.onclick=()=>{wrap.remove();chatMore.querySelector('summary').focus()};wrap.append(close);$('#chatAttachments').append(wrap);wrap.querySelector('button')?.focus()};
- const pdfAssetRoot='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
- let pdfModule;
- function loadPdfEngine(){
-   return pdfModule??=(import(pdfAssetRoot+'legacy/build/pdf.min.mjs').then(lib=>{
-     lib.GlobalWorkerOptions.workerSrc=pdfAssetRoot+'legacy/build/pdf.worker.min.mjs';return lib
-   }).catch(err=>{pdfModule=null;throw err}))
+const ozDraftArchiveIds=new WeakMap();
+function showChatAttachments(){
+ const fragment=document.createDocumentFragment();
+ for(const [id,f] of [...chatSelectedFiles.entries(),...chatLocalFiles.entries()]){
+   const chip=document.createElement('span'),view=document.createElement('button'),remove=document.createElement('button');
+   chip.className='chat-attachment-chip';view.type=remove.type='button';view.className='oz-attachment-open';
+   view.textContent=f.name;view.setAttribute('aria-label','פתיחת '+f.name);
+   view.onclick=()=>window.ozOpenDocumentAttachment?.(f);
+   remove.textContent='×';remove.setAttribute('aria-label','הסרת '+f.name);
+   remove.onclick=()=>{chatSelectedFiles.delete(id);chatLocalFiles.delete(id);showChatAttachments()};
+   chip.append(view,remove);fragment.append(chip);
  }
- async function startPdf(file,onTask){
-   const [lib,buffer]=await Promise.all([loadPdfEngine(),file.arrayBuffer()]);
-   const task=lib.getDocument({data:new Uint8Array(buffer),cMapUrl:pdfAssetRoot+'cmaps/',cMapPacked:true,standardFontDataUrl:pdfAssetRoot+'standard_fonts/',isEvalSupported:false});
-   onTask?.(task);
-   try{return await task.promise}catch(e){await task.destroy().catch(()=>{});throw e}
+ chatAttachedList.replaceChildren(fragment)
+}
+chatAttachInput.onchange=e=>{
+ for(const file of e.target.files){
+   if(file.size>15*1024*1024){toast('קובץ גדול מדי לצירוף זמני (עד 15MB)');continue}
+   const id=crypto.randomUUID();chatLocalFiles.set(id,file);
+   if(ozActorUid){ozDraftArchiveIds.set(file,id);void storeLocalFile(file,id).catch(error=>toast(ozCloudError(error)))}
+ }
+ chatAttachInput.value='';showChatAttachments()
+};
+$('#chatAttachLibrary').onclick=()=>{$('.chat-library-picker')?.remove();if(!state.files.length){toast('אין קבצים בספרייה האישית');return}const wrap=document.createElement('div');wrap.className='chat-library-picker';const title=document.createElement('strong');title.textContent='בחר קבצים מהספרייה';wrap.append(title);for(const f of state.files){const b=document.createElement('button');b.type='button';b.className='select-btn';b.textContent=(chatSelectedFiles.has(f.id)?'✓ ':'')+f.name;b.onclick=()=>{if(chatSelectedFiles.has(f.id))chatSelectedFiles.delete(f.id);else chatSelectedFiles.set(f.id,f);showChatAttachments();wrap.remove();chatMore.querySelector("summary").focus()};wrap.append(b)}const close=document.createElement('button');close.type='button';close.textContent='סגור';close.onclick=()=>{wrap.remove();chatMore.querySelector('summary').focus()};wrap.append(close);$('#chatAttachments').append(wrap);wrap.querySelector('button')?.focus()};
+ const pdfAssetRoots=['https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/','https://unpkg.com/pdfjs-dist@4.10.38/'];
+ const pdfModules=new Map();
+ function ozDocumentDeadline(work,ms,message){
+   let timer;return Promise.race([Promise.resolve().then(work),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms)})]).finally(()=>clearTimeout(timer));
+ }
+ function loadPdfEngine(root){
+   if(!pdfModules.has(root))pdfModules.set(root,import(root+'legacy/build/pdf.min.mjs').catch(err=>{pdfModules.delete(root);throw err}));
+   return pdfModules.get(root)
+ }
+ async function startPdf(file,onTask,signal){
+   let lastError;
+   for(const root of pdfAssetRoots){
+     if(signal?.aborted)throw signal.reason;
+     let task;
+     try{
+       const [lib,buffer]=await ozDocumentDeadline(()=>Promise.all([loadPdfEngine(root),file.arrayBuffer()]),6000,'לא ניתן לטעון את קורא ה־PDF.');
+       if(signal?.aborted)throw signal.reason;
+       lib.GlobalWorkerOptions.workerSrc=root+'legacy/build/pdf.worker.min.mjs';
+       task=lib.getDocument({data:new Uint8Array(buffer),cMapUrl:root+'cmaps/',cMapPacked:true,standardFontDataUrl:root+'standard_fonts/',isEvalSupported:false});
+       onTask?.(task);
+       return await ozDocumentDeadline(()=>task.promise,9000,'קורא ה־PDF לא הגיב בזמן.');
+     }catch(error){
+       if(task)void task.destroy().catch(()=>{});
+       if(signal?.aborted||['InvalidPDFException','PasswordException'].includes(error?.name))throw error;
+       lastError=error;
+     }
+   }
+   throw lastError;
  }
  async function chatFileText(file){
    if(isPdf(file)){
@@ -512,6 +560,7 @@ $('#chatAttachLibrary').onclick=()=>{$('.chat-library-picker')?.remove();if(!sta
  window.showLibraryPdf=(f,body)=>{
    resetPdfView();
    let disposed=false,task,renderTask,pdf,pageNo=1,drawId=0,objectUrl;
+   const controller=new AbortController();
    const controls=document.createElement('div');controls.className='pdf-tools';
    const createButton=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;controls.append(b);return b};
    const status=document.createElement('p');status.setAttribute('aria-live','polite');status.textContent='טוען PDF מהמכשיר…';
@@ -520,7 +569,7 @@ $('#chatAttachLibrary').onclick=()=>{$('.chat-library-picker')?.remove();if(!sta
    const next=createButton('עמוד הבא',()=>{if(pageNo<pdf?.numPages){pageNo++;void draw()}});
    prev.disabled=next.disabled=true;
    const info=msg=>{if(!disposed)status.textContent=msg};
-   releasePdfView=()=>{disposed=true;renderTask?.cancel();task?.destroy().catch(()=>{});if(objectUrl)URL.revokeObjectURL(objectUrl)};
+   releasePdfView=()=>{disposed=true;controller.abort();if(objectUrl)URL.revokeObjectURL(objectUrl);try{renderTask?.cancel()}finally{void task?.destroy().catch(()=>{})}};
    body.append(controls,status,stage);
    async function draw(){
      const id=++drawId;renderTask?.cancel();
@@ -546,14 +595,49 @@ $('#chatAttachLibrary').onclick=()=>{$('.chat-library-picker')?.remove();if(!sta
        const file=await readLocalFile(f);if(disposed)return;
        const download=document.createElement('a');download.className='select-btn';download.textContent='הורדת PDF';
        objectUrl=URL.createObjectURL(file);download.href=objectUrl;download.download=f.name;controls.append(download);
-       pdf=await startPdf(file,t=>{task=t;if(disposed)void t.destroy().catch(()=>{})});if(disposed)return;
+       pdf=await startPdf(file,t=>{task=t;if(disposed)void t.destroy().catch(()=>{})},controller.signal);if(disposed)return;
        await draw()
      }catch(e){
        if(disposed)return;
-       info('לא ניתן לפתוח את הקובץ עכשיו ('+(e.code||e.name||'שגיאה')+'). הוא נשאר בספרייה.');
+       info(e?.name==='PasswordException'?'ה־PDF מוגן בסיסמה. הורד אותו ופתח עם הסיסמה.':e?.name==='InvalidPDFException'?'קורא ה־PDF לא מזהה קובץ PDF תקין. אפשר להוריד את המקור.':objectUrl?'קורא ה־PDF לא נטען. אפשר להוריד את הקובץ המקורי.':'הקובץ לא נמצא במכשיר. אפשר לנסות לפתוח אותו מספריית הענן.');
        createButton('לנסות שוב',()=>{body.replaceChildren();window.showLibraryPdf(f,body)})
      }
    })()
+ };
+ window.ozShowDocument=(f,body)=>{
+   if(isPdf(f)){window.showLibraryPdf(f,body);return}
+   let disposed=false,url;
+   releasePdfView=()=>{disposed=true;if(url)URL.revokeObjectURL(url)};
+   const controls=document.createElement('div');controls.className='pdf-tools';body.append(controls);
+   if(f.file instanceof Blob&&f.file.size){
+     url=URL.createObjectURL(f.file);
+     const download=document.createElement('a');download.className='select-btn';download.textContent='הורדת הקובץ המקורי';download.href=url;download.download=f.name;controls.append(download)
+   }
+   const label=document.createElement('p');label.setAttribute('aria-live','polite');body.append(label);
+   const render=text=>{
+     const page=document.createElement('article');page.className='pdf-page';page.style.whiteSpace='pre-wrap';
+     if(window.ozChavEditor&&ozCanEditDoc(f)){page.dataset.ozChavReader='';window.ozChavEditor.renderInto(page,text)}
+     else page.textContent=text;
+     body.append(page);
+   };
+   if(isDocx(f)){
+     label.textContent='קורא את הטקסט מקובץ הוורד…';
+     if(!(f.file instanceof Blob)){label.textContent='קובץ הוורד המקורי לא נמצא במכשיר. נסה לפתוח אותו מספריית הענן.';return}
+     void ozDocumentDeadline(()=>ozReadDocx(f.file,180000,true),10000,'קריאת קובץ הוורד לא הושלמה.').then(text=>{
+       if(disposed)return;label.textContent='תצוגת טקסט בלבד. העיצוב נשמר בקובץ המקורי.'+(text.length>=179999?' מוצגת תחילת המסמך בלבד.':'');render(text)
+     }).catch(()=>{if(!disposed)label.textContent='לא נמצא טקסט שניתן להציג בקובץ ה־Word. אפשר להוריד את המקור ולפתוח אותו ב־Word או ביישום תואם.'});
+     return
+   }
+   if(/\.(txt|md|json|csv)$/i.test(f.name)||/^text\//.test(f.type||'')||f.text){
+     label.textContent='טוען טקסט…';
+     void (f.file instanceof Blob?f.file.slice(0,400000).text():Promise.resolve(f.text)).then(text=>{
+       if(disposed)return;
+       label.textContent=f.file?.size>400000?'מוצגת תחילת המסמך. ההורדה כוללת את המקור המלא.':text?'':'המסמך ריק.';
+       if(text)render(text)
+     }).catch(()=>{if(!disposed)label.textContent='לא ניתן לקרוא את הטקסט. אפשר להוריד את המקור.'});
+     return
+   }
+   label.textContent=url?'אין תצוגה מקדימה לסוג הקובץ הזה. אפשר להוריד את המקור.':'קובץ המקור לא נמצא במכשיר.';
  };
  window.copyLibraryPdfText=async f=>{
    try{const t=await chatFileText(await readLocalFile(f));if(!t)return toast('לא נמצא טקסט להעתקה. ייתכן שזה מסמך סרוק.');await navigator.clipboard.writeText(t);toast('הטקסט הועתק מקטעי העמודים הראשונים')}
@@ -631,6 +715,7 @@ studio.addEventListener('close',()=>{if(ozRecorder?.state==='recording')ozRecord
 let ozDocxLibrary;
 async function ozReadDocx(file,limit=180000,allowPartial=false){
   try{
+    if(file.size>20*1024*1024)throw Error('compressed document size');
     const fflate=await (ozDocxLibrary??=import("./vendor/fflate-0.8.2.js").catch(error=>{ozDocxLibrary=null;throw error}));
     const bytes=new Uint8Array(await file.arrayBuffer());
     const chunks=[];let size=0,found=false,complete=false;
@@ -880,7 +965,7 @@ async function ozOpenChatLibrarySource(source){
  const actor=ozActorUid;
  if(source.owner!==actor)return toast("הקובץ שייך לחשבון אחר.");
  const local=state.files.find(f=>String(f.id)===source.id&&(!f.cloudUid||f.cloudUid===actor));
- if(local){closeChat();openDoc(local.id);return}
+ if(local){openDoc(local.id);return}
  if(!actor)return toast("הקובץ אינו נמצא במכשיר.");
  try{
   const c=await ozCloud();ozAssertActor(c);
@@ -888,8 +973,7 @@ async function ozOpenChatLibrarySource(source){
   const found=await c.fs.getDocFromServer(c.fs.doc(ozCloudCollection(c),source.id));
   ozAssertActor(c);
   if(!found.exists())return toast("הקובץ כבר אינו זמין בספרייה.");
-  closeChat();
-  await ozOpenRemote(c,{id:found.id,...found.data()});
+  await ozOpenRemote(c,{...found.data(),id:found.id});
  }catch(error){toast(ozCloudError(error))}
 }
 window.ozRenderChatEvidence=async(box,messages)=>{
@@ -991,7 +1075,12 @@ $("#chatForm").onsubmit = async event => {
   try{
     if(!retryId){chat.messages.push(turn);if(lastAnswered?.role==="assistant")ozChatTurnFiles.delete(lastAnswered)}
     turn.attachmentNames=names;
-    if(names.length)ozChatTurnFiles.set(turn,snapshot);
+    const attachmentFiles=[...snapshot.selected,...snapshot.local];
+    if(attachmentFiles.length){
+      ozDocumentTurnFiles.set(turn,{actor,files:attachmentFiles});
+      turn.attachmentRefs=attachmentFiles.map(f=>f instanceof File?(ozDraftArchiveIds.get(f)||null):(f.id||null));
+      ozChatTurnFiles.set(turn,snapshot);
+    }
     turn.delivery="pending";
     turn.ozIntent=intent;
     if(chat.messages.length===1)chat.title=question.slice(0,55);
@@ -1340,23 +1429,58 @@ async function ozSearchIndex(query){
     return {local,remote,c,unavailable:false};
   }catch(error){return {local,remote:[],unavailable:true};}
 }
+function ozPrivateFileId(id){return typeof id==="string"&&/^[A-Za-z0-9_-]{1,160}$/.test(id)}
 async function ozReadRemote(c,item){
   ozAssertActor(c);
-  const blob=await c.storage.getBlob(ozCloudRef(c,item.blobId||item.id),maxCloudBytes);
+  const blobId=item.blobId||item.id;
+  if(!ozPrivateFileId(item.id)||!ozPrivateFileId(blobId))throw Error("מזהה הקובץ בענן אינו תקין.");
+  const blob=await ozDocumentDeadline(()=>c.storage.getBlob(ozCloudRef(c,blobId),maxCloudBytes+1),15000,"אחסון הקבצים לא הגיב בזמן. נסה שוב.");
   ozAssertActor(c);
-  return new File([blob],item.name,{type:item.contentType});
+  if(!blob?.size||blob.size>maxCloudBytes)throw Error("הקובץ ריק או חורג ממגבלת הגודל.");
+  if(Number(item.size)>0&&blob.size!==Number(item.size))throw Error("הורדת הקובץ לא הושלמה. נסה שוב.");
+  return new File([blob],String(item.name||"מסמך").slice(0,255),{type:item.contentType||blob.type});
 }
-async function ozOpenRemote(c,item){
-  const file=await ozReadRemote(c,item);
-  ozAssertActor(c);
-  const old=await localDocs("readonly",st=>st.get(item.id));
+async function ozOpenRemote(c,item,{guard=()=>{}}={}){
+  ozAssertActor(c);guard();
+  if(!ozPrivateFileId(item.id))throw Error("מזהה הקובץ בענן אינו תקין.");
+  const old=await localDocs("readonly",st=>st.get(item.id));ozAssertActor(c);guard();
   const local=old?.cloudUid===c.uid&&old.cloudState!=="delete"?old:null;
-  if(local?.file)return openDoc(local.id);
-  const text=await ozExtractIndex(file,"");
-  ozAssertActor(c);
-  await ozSaveRecord({id:item.id,name:item.name,size:file.size,type:file.type,file,text,added:new Date(),cloudUid:c.uid,cloudState:"ok"});
-  openDoc(item.id);
+  if(local?.file&&(local.cloudState==="put"||local.cloudBlobId===(item.blobId||item.id))){openDocRecord(local);return}
+  const file=await ozReadRemote(c,item);
+  ozAssertActor(c);guard();
+  const record={id:item.id,name:file.name,size:file.size,type:file.type,file,text:"",added:new Date(),cloudUid:c.uid,cloudState:"ok",cloudBlobId:item.blobId||item.id};
+  const latest=state.files.find(row=>row.id===item.id);
+  if((old&&!local)||(latest&&latest!==local&&latest.cloudState==="put")){openDocRecord({...record,previewOnly:true});return}
+  openDocRecord(record);
+  try{await ozSaveRecord(record)}catch{}
 }
+window.ozOpenDocumentAttachment=f=>{
+  if(f instanceof File){openDocRecord({file:f,name:f.name,type:f.type,size:f.size,previewOnly:true});return}
+  if(!f||f.cloudUid&&f.cloudUid!==ozActorUid){toast("הקובץ אינו זמין בחשבון הזה.");return}
+  const current=state.files.find(item=>item.id===f.id&&(!item.cloudUid||item.cloudUid===ozActorUid));
+  if(current){openDocRecord(current);return}
+  toast("הקובץ כבר אינו זמין במכשיר.")
+};
+window.ozOpenSentAttachment=async(message,index)=>{
+  const actor=ozActorUid, chat=currentChat();
+  const guard=()=>{if(actor!==ozActorUid||chat!==currentChat()||!chat?.messages.includes(message))throw new DOMException("השיחה או החשבון השתנו.","AbortError")};
+  try{
+    guard();
+    const live=ozDocumentTurnFiles.get(message);
+    const file=live?.actor===actor?live.files[index]:null;
+    const id=message.attachmentRefs?.[index];
+    if(file instanceof File){window.ozOpenDocumentAttachment(file);return}
+    const local=state.files.find(f=>f.id===(file?.id||id)&&(!f.cloudUid||f.cloudUid===actor));
+    if(local){openDocRecord(local);return}
+    if(actor&&ozPrivateFileId(id)){
+      const c=await ozCloud();ozAssertActor(c);guard();
+      const found=await ozDocumentDeadline(()=>c.fs.getDocFromServer(c.fs.doc(ozCloudCollection(c),id)),10000,"ספריית הענן לא הגיבה בזמן.");
+      ozAssertActor(c);guard();
+      if(found.exists()){await ozOpenRemote(c,{...found.data(),id:found.id},{guard});return}
+    }
+    toast("הקובץ המקורי לא זמין כאן. אפשר לצרף אותו מחדש או לפתוח אותו מהספרייה.")
+  }catch(error){if(error?.name!=="AbortError")toast(ozCloudError(error))}
+};
 async function ozRename(item){
   const raw=prompt("שם חדש לקובץ:",item.name), name=raw?.trim().slice(0,255);
   if(!name||name===item.name)return;
