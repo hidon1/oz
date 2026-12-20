@@ -45,6 +45,8 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
 .oz-turn-status{font-size:.79em;margin-top:.38em;opacity:.95;white-space:normal}
 .oz-turn-status button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:7px;padding:3px 7px;cursor:pointer}
 
+.oz-chat-sync-bar{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:11px;color:var(--muted)}
+.oz-chat-sync-bar button{color:var(--ink);border:1px solid var(--line);border-radius:7px;background:var(--paper);font:inherit;padding:4px 7px}
 /* Compact composer: one line, visible tools are icon-only. */
 .chat-compose{padding:8px 10px;flex-shrink:0}
 .chat-compose form{align-items:flex-end;gap:3px;padding:3px;min-width:0}
@@ -181,7 +183,10 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
         <div class="chat-hint" role="status"></div>
       </div>
     </div>
-    <div class="chat-content" id="historyTab"><div class="history-list" id="historyList"></div></div>
+    <div class="chat-content" id="historyTab">
+      <div class="oz-chat-sync-bar"><span id="ozChatSyncStatus" role="status"></span><button type="button" id="ozChatSyncRetry" hidden>נסה שוב</button></div>
+      <div class="history-list" id="historyList"></div>
+    </div>
     <div class="chat-content" id="memoryTab"><div class="memory-area"><label for="memoryInput">הזיכרון וההנחיות שלי</label><p>כתוב כאן את סגנון הלימוד, ההעדפות והכללים האישיים שלך. בהמשך הם יצורפו לבקשות שלך לעוזר.</p><textarea id="memoryInput" placeholder="למשל: כשאני מבקש מראה מקומות, הצג מסכת, דף ועמוד. בכתיבת חבורה השתמש בסגנון ישיבתי…"></textarea><div class="memory-actions"><button class="save-memory" id="saveMemory">שמירת הזיכרון</button><button id="clearMemory">ניקוי</button></div><div class="memory-status" id="memoryStatus">הזיכרון נשמר בדפדפן במכשיר הזה.</div></div></div>
   </section>
   <div class="modal-back" id="pdfModal" role="dialog" aria-modal="true" aria-label="קורא מסמכים"><div class="modal"><div class="modal-head"><strong id="modalTitle">קורא מסמכים</strong><button id="editDoc">עריכה</button><button id="deleteDoc">מחיקה</button><button id="copyText">העתקת טקסט</button><button id="closeModal">סגירה ✕</button></div><div class="pdf-body" id="pdfBody"></div><div class="pdf-tools"><button id="zoomOut">−</button><button id="zoomIn">+</button><button id="findInDoc">חיפוש במסמך</button><span id="docInfo">תצוגת מסמך</span></div></div></div>
@@ -286,7 +291,7 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
     $('#searchForm').onsubmit=e=>{e.preventDefault();const q=$('#searchInput').value.trim();if(!q){toast('כתוב מה תרצה לחפש');return}const scope=$('#searchScope').value;if(scope==='private'||scope==='all'){const hits=state.files.filter(f=>f.name.includes(q)||(f.text||'').includes(q));if(hits.length){toast(`נמצאו ${hits.length} תוצאות בספרייה האישית`);openDoc(hits[0].id);return}}toast('חיפוש במאגרים יופעל לאחר חיבור אינדקס מקורות.')};
     $('#webSearch').onclick=()=>{const q=$('#searchInput').value.trim();if(!q){toast('כתוב מונח לחיפוש בשורה למעלה');return}window.open('https://www.google.com/search?q='+encodeURIComponent(q+' יהדות'),'_blank','noopener')};
     $$('[data-action="search"]').forEach(b=>b.onclick=()=>{$('#searchInput').focus();$('#searchScope').value='all';window.scrollTo({top:0,behavior:'smooth'})});
-    function saveChats(){try{localStorage.setItem(window.ozChatStorageKey||'beitMidrashChats',JSON.stringify(state.chats))}catch{toast('לא ניתן לשמור את השיחה בדפדפן')}}
+    function saveChats(){try{localStorage.setItem(window.ozChatStorageKey||'beitMidrashChats',JSON.stringify(state.chats))}catch{toast('לא ניתן לשמור את השיחה בדפדפן')}window.ozChatSync?.save()}
     function newChat(){const c={id:crypto.randomUUID(),title:'שיחה חדשה',updated:Date.now(),messages:[]};state.chats.unshift(c);state.activeChatId=c.id;saveChats();renderChat();switchChatTab('conversation')}
     function currentChat(){return state.chats.find(c=>c.id===state.activeChatId)}
     function openChat(){if(!state.activeChatId){if(state.chats.length)state.activeChatId=state.chats[0].id;else newChat()}$('#chatPanel').classList.add('open');$('#chatPanel').setAttribute('aria-hidden','false');renderChat()}
@@ -391,6 +396,7 @@ function ozChatStatus(row,chat,message){
     $('#ozViewCloud').onclick=()=>$('#ozCloudButton').click();
   </script>
 <script type="module">
+import {createOzChatSync} from "./oz-chat-sync.js?v=1";
 
 const disk = new Promise((resolve,reject)=>{
  const req=indexedDB.open('oz-local-library',1);
@@ -650,6 +656,22 @@ function getOzFirebase() {
 }
 let ozAuthBusy = false;
 const ozAccount = $("#accountBtn");
+window.ozChatSync=createOzChatSync({
+  getConnection:async()=>{const {auth,app}=await getOzFirebase();const fs=await ozSdk("firestore");return {auth,fs,db:fs.getFirestore(app)}},
+  readChats:()=>state.chats,
+  replaceChats:chats=>{
+    state.chats=chats;
+    if(state.activeChatId&&!chats.some(c=>c.id===state.activeChatId))state.activeChatId=chats[0]?.id||null;
+    renderChat();renderHistory()
+  },
+  activeChat:currentChat,
+  persistChats:()=>{try{localStorage.setItem(window.ozChatStorageKey||"beitMidrashChats",JSON.stringify(state.chats))}catch{toast("לא ניתן לשמור את השיחות במכשיר.")}},
+  onStatus:({kind,text})=>{
+    $("#ozChatSyncStatus").textContent=text;
+    $("#ozChatSyncRetry").hidden=kind!=="error";
+  }
+});
+$("#ozChatSyncRetry").onclick=()=>window.ozChatSync?.retry();
 ozAccount.textContent = "התחברות לחשבון";
 getOzFirebase().then(({auth, authApi}) => {
   authApi.onAuthStateChanged(auth, user => {
@@ -662,6 +684,7 @@ getOzFirebase().then(({auth, authApi}) => {
       if(cloudDialog.open)cloudDialog.close();
       ozRefreshLocal().catch(()=>{});
     }
+    window.ozChatSync.account(user);
     if(user?.emailVerified)void runOzSync();
     ozAccount.textContent = user?.emailVerified ? "התנתקות מהחשבון" : user ? "אימות כתובת הדוא״ל" : "התחברות לחשבון";
     $("#localStatus").textContent=user?.emailVerified?"☁ חשבון מחובר":user?"אימות דוא״ל ממתין":"מצב מקומי";
@@ -684,7 +707,7 @@ verifyDialog.querySelectorAll("[data-verify]").forEach(button=>button.onclick=as
     if(button.dataset.verify==="logout"){await authApi.signOut(auth);verifyDialog.close();return;}
     if(button.dataset.verify==="send"){await authApi.sendEmailVerification(user);status.textContent="נשלח קישור אימות לדוא״ל.";return;}
     await user.reload();if(!user.emailVerified){status.textContent="הדוא״ל עדיין לא אומת.";return;}
-    await user.getIdToken(true);void runOzSync(true);ozAccount.textContent="התנתקות מהחשבון";verifyDialog.close();toast("הדוא״ל אומת בהצלחה.");
+    await user.getIdToken(true);window.ozChatSync.account(user);void runOzSync(true);ozAccount.textContent="התנתקות מהחשבון";verifyDialog.close();toast("הדוא״ל אומת בהצלחה.");
   }catch(error){status.textContent=ozCloudError(error)}finally{button.disabled=false}
 });
 if (/\bwv\b/.test(navigator.userAgent)) {
