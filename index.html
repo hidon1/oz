@@ -73,6 +73,7 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
   <link rel="stylesheet" href="./oz-responsive.css">
   <link rel="stylesheet" href="./oz-design.css?v=cloud-library-2">
   <link rel="stylesheet" href="./oz-forum.css?v=1">
+  <link rel="stylesheet" href="./oz-chat-share.css?v=1">
   <link rel="stylesheet" href="./oz-chav-editor.css?v=1">
 <style>
 .oz-chat-evidence{display:grid;gap:7px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:var(--paper);color:var(--ink);font-size:.87em;overflow-wrap:anywhere}
@@ -153,7 +154,7 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
   <section class="chat-panel" id="chatPanel" aria-label="העוזר האישי" aria-hidden="true">
     <header class="chat-head"><div class="chat-avatar">✧</div><div class="chat-title"><b>העוזר האישי</b><small>עוזר ללימוד ולכתיבת חבורות</small></div><button id="newChat" title="שיחה חדשה" aria-label="שיחה חדשה">＋</button><button id="closeChat" title="סגירה" aria-label="סגירת הצ׳אט">×</button></header>
     <nav class="chat-tabs" aria-label="כלי העוזר"><button class="chat-tab active" data-tab="conversation">שיחה</button><button class="chat-tab" data-tab="history">היסטוריה</button><button class="chat-tab" data-tab="memory">זיכרון אישי</button></nav>
-    <select id="studyMode" class="mode-select" aria-label="מצב לימוד"><option value="write">כתיבת חבורה</option><option value="sources">איתור ראשונים ואחרונים</option><option value="edit">עריכה ודיוק</option><option value="debate">עיון ופלפול</option><option value="voice">חברותא קולית</option></select>
+    <select id="studyMode" class="mode-select" aria-label="מצב לימוד"><option value="short" selected>שאלה קצרה</option><option value="write">כתיבת חבורה</option><option value="sources">איתור ראשונים ואחרונים</option><option value="edit">עריכה ודיוק</option><option value="debate">עיון ופלפול</option><option value="voice">חברותא קולית</option></select>
     <div class="chat-content active" id="conversationTab">
       <div class="chat-messages" id="chatMessages"></div>
       <div class="chat-compose">
@@ -168,6 +169,7 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
               <hr>
               <button type="button" id="readBtn">הקראה</button>
               <button type="button" id="saveAnswer">שמירת תשובה כחבורה</button>
+              <button type="button" id="ozShareChat">שיתוף שיחה</button>
               <button type="button" id="useDoc">עיון בחבורה פתוחה</button>
             </div>
           </details>
@@ -337,6 +339,33 @@ function ozChatStatus(row,chat,message){
   }
   row.append(status)
 }
+    function ozChatIntent(raw,mode,hasFiles,offer){
+ const q=String(raw??"").trim().replace(/[״"'׳]/gu,"");
+ const short=/(?:^|[\s,.;])(?:אל|לא|בלי|אין צורך)\s+(?:(?:רוצה|צריך|צריכה|מעוניין|מעוניינת)\s+)?(?:תכתוב|תכתבי|לכתוב|תכין|להכין|תנסח|לנסח|תערוך|לערוך|תרחיב|להרחיב|תאריך|להאריך|חבורה|הרחבה|עריכה)(?=$|[\s?!.,])/u.test(q)||/(?:^|\s)(?:בקצרה|בקיצור|תשובה קצרה)(?=$|[\s?!.,])/u.test(q);
+ if(short)return hasFiles?"review":"short";
+ if(mode==="write")return "write";
+ if(mode==="edit")return "edit";
+ if(mode==="debate")return "expand";
+ if(/^(?:(?:כן(?: בבקשה)?|בסדר|יאללה|תמשיך|קדימה)[\s.!]*|בבקשה)$/u.test(q)&&["write","edit","expand"].includes(offer))return offer;
+ if(/(?:^|[\s,.;])(?:ש?תכתוב|כתוב|ש?תכתבי|ש?תכין|הכן|ש?תנסח|נסח)\s+(?:(?:לי|בבקשה|עבורי|עכשיו)\s+){0,3}(?:חבורה|חבורת לימוד)(?=$|[\s?!.,])/u.test(q))return "write";
+ if(/(?:^|[\s,.;])(?:תערוך|ערוך|תערכי|תתקן|תקן|תשכתב|שכתב)\s+(?:(?:לי|בבקשה|לשונית)\s+){0,3}(?:את|לשונית|ניסוח|טקסט)(?=$|[\s?!.,])/u.test(q))return "edit";
+ if(/(?:^|[\s,.;])(?:תרחיב|הרחב|תעמיק|העמק|פרט בהרחבה)(?=$|[\s?!.,])/u.test(q))return "expand";
+ return hasFiles?"review":"short";
+}
+    const ozOffersByMessage=new WeakMap();
+    function ozChatAction(row,c,m){
+      const action=m.ozDraft===true?"editor":ozOffersByMessage.get(m);
+      if(!action||c.messages.at(-1)!==m)return;
+      const b=document.createElement("button");b.type="button";b.className="text-btn";
+      b.textContent={expand:"הרחב את העיון",edit:"עריכה לשונית",write:"לכתוב חבורה על זה?",editor:"פתח בעורך / PDF"}[action];
+      b.onclick=()=>{
+        if(currentChat()!==c||c.messages.at(-1)!==m||window.ozLiveChatTurn)return;
+        if(action==="editor"){window.ozOpenChatDraft?.(m.text,c.title);return;}
+        const input=$("#chatInput");if(input.value.trim()){toast("יש טיוטה בתיבת ההקלדה.");return;}
+        input.value="כן";$("#chatForm").requestSubmit();
+      };
+      row.append(document.createElement("br"),b);
+    }
     function renderChat(){
       const c=currentChat(),box=$('#chatMessages');
       box.innerHTML='<div class="chat-welcome"><b>שלום, איך אפשר לעזור בלימוד?</b>אפשר לשאול על סוגיה, להביא מראה מקום או לנסח מהלך לחבורה.</div>';
@@ -345,7 +374,7 @@ function ozChatStatus(row,chat,message){
       for(const m of c.messages){
         const row=document.createElement('div');row.className='bubble '+(m.role==='user'?'user':'assistant');
         if(m.role==='user'){row.textContent=String(m.text??'');ozChatStatus(row,c,m)}
-        else{const copy=document.createElement('div');copy.className='bubble-copy';ozFormatAnswer(copy,m.text);row.append(copy)}
+        else{const copy=document.createElement('div');copy.className='bubble-copy';ozFormatAnswer(copy,m.text);row.append(copy);ozChatAction(row,c,m)}
         box.append(row)
       }
       box.scrollTop=box.scrollHeight;
@@ -403,6 +432,19 @@ window.addLocalFile=storeLocalFile;
 const chatSelectedFiles=new Map(),chatLocalFiles=new Map();
 const chatAttachInput=$('#chatAttachFile'),chatAttachedList=$('#chatAttachedList');
 const chatMore=$('#chatMore');
+let ozShareDialog,ozShareModule;
+$("#ozShareChat").onclick=async()=>{
+ const chat=currentChat(), owner=window.ozChatStorageKey, actor=ozActorUid;
+ const stillCurrent=()=>currentChat()===chat&&owner===window.ozChatStorageKey&&actor===ozActorUid;
+ if(!chat?.messages.some(m=>(m.role==="user"||m.role==="assistant")&&typeof m.text==="string"&&m.text.trim()))return toast("עדיין אין הודעות לשיתוף.");
+ if(ozShareDialog?.open)return;
+ closeCompactChatTools();
+ try {
+  const {openShareDialog}=await (ozShareModule??=import("./oz-chat-share.js?v=1").catch(error=>{ozShareModule=null;throw error}));
+  if(!stillCurrent()||ozShareDialog?.open)return;
+  ozShareDialog=openShareDialog({messages:chat.messages,stillCurrent,returnFocus:()=>{if(stillCurrent())chatMore.querySelector("summary")?.focus()}});
+ } catch {toast("לא ניתן לפתוח את אפשרויות השיתוף כרגע.")}
+};
 function closeCompactChatTools(){chatMore.open=false;$('.chat-library-picker')?.remove()}
 $('#chatAttachLocal').onclick=()=>chatAttachInput.click();
 chatMore.querySelector('summary').addEventListener('click',()=>$('.chat-library-picker')?.remove());
@@ -503,7 +545,7 @@ $('#chatAttachLibrary').onclick=()=>{$('.chat-library-picker')?.remove();if(!sta
  };
 function speak(t){if(!('speechSynthesis' in window)){toast('הקראה אינה נתמכת בדפדפן');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='he-IL';speechSynthesis.speak(u)}
 async function saveDocument(name,body,existing){try{await storeLocalFile(new File([body],name,{type:'text/plain'}),existing?.id);closeDoc();toast('החבורה נוספה לספרייה. מצב השמירה מופיע לידה.')}catch{toast('שמירת החבורה נכשלה בדפדפן')}}
-async function editDocument(f,initialText){
+async function editDocument(f,initialText,initialTitle=""){
  if(f&&f.type!=='text/plain'&&!/\.(txt|md)$/i.test(f.name)){toast('עריכה ישירה זמינה לקובצי טקסט בלבד');return}
  if(!window.ozChavEditor){toast('עורך החבורות עדיין נטען. נסה שוב.');return}
  let fullText=initialText??f?.text??'';
@@ -519,7 +561,7 @@ async function editDocument(f,initialText){
  $('#modalTitle').textContent=f?'עריכת חבורה':'חבורה חדשה';
  const modal=$('#pdfModal'),body=$('#pdfBody');
  body.replaceChildren(window.ozChavEditor.build({
-   name:(f?.name||'').replace(/\.(txt|md)$/i,''),
+   name:(f?.name||initialTitle||'').replace(/\.(txt|md)$/i,''),
    body:fullText,
    onFind:()=>$('#findInDoc').click(),
    onSave:async(name,text)=>{
@@ -537,8 +579,14 @@ $('#libUpload').onclick=()=>$('#fileInput').click();
 $('#libAI').onclick=()=>{openChat();$('#studyMode').value='write';$('#chatInput').value='עזור לי לכתוב חבורה בנושא '};
 $('#editDoc').onclick=()=>editDocument(state.currentDoc);
  $('#deleteDoc').onclick=async()=>{const item=state.currentDoc;if(!item||!confirm(item.cloudUid?'למחוק את הקובץ מהמכשיר ומהענן?':'למחוק את הקובץ מהמכשיר?'))return;try{await ozRemove(item);closeDoc();toast(item.cloudUid?'נמחק מהמכשיר. השינוי יסתנכרן לענן.':'הקובץ הוסר מהמכשיר.')}catch(error){toast(ozCloudError(error))}};
-$('#saveAnswer').onclick=()=>{const m=currentChat()?.messages.filter(m=>m.role==='assistant').at(-1);if(!m)return toast('אין תשובה לשמירה');state.currentDoc=null;editDocument(null,m.text)};
-$('#useDoc').onclick=()=>{const f=state.currentDoc;if(!f?.text)return toast('פתח תחילה חבורה עם טקסט');$('#studyMode').value='edit';chatSelectedFiles.set(f.id,f);showChatAttachments();$('#chatInput').value='עיין בחבורה '+f.name+' והצע דיוקים'};
+window.ozOpenChatDraft=(text,title)=>{
+  if(!window.ozChavEditor)return toast('עורך החבורות עדיין נטען. נסה שוב.');
+  const heading=String(text).split(/\r?\n/u).slice(0,4).find(line=>/^#{1,4}\s+\S/u.test(line.trim()));
+  const draftTitle=(heading?heading.trim().replace(/^#+\s+/u,"").replace(/\s+#+$/u,""):String(title||"")).slice(0,100);
+  closeChat();state.currentDoc=null;void editDocument(null,text,draftTitle)
+};
+$('#saveAnswer').onclick=()=>{const m=currentChat()?.messages.filter(m=>m.role==='assistant').at(-1);if(!m)return toast('אין תשובה לשמירה');window.ozOpenChatDraft(m.text,currentChat()?.title)};
+$('#useDoc').onclick=()=>{const f=state.currentDoc;if(!f?.text)return toast('פתח תחילה חבורה עם טקסט');$('#studyMode').value='short';chatSelectedFiles.set(f.id,f);showChatAttachments();$('#chatInput').value='עיין בחבורה '+f.name+' והצע דיוקים'};
 $('#readBtn').onclick=()=>{const m=currentChat()?.messages.filter(m=>m.role==='assistant').at(-1);if(m)speak(m.text)};
 $('#voiceBtn').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return toast('זיהוי דיבור אינו נתמך בדפדפן הזה');const r=new R();r.lang='he-IL';r.onresult=e=>{$('#chatInput').value=e.results[0][0].transcript;$('#studyMode').value='voice';$('#chatForm').requestSubmit()};r.onerror=e=>toast('שגיאת מיקרופון: '+e.error);try{r.start()}catch(e){toast(e.message)}};
 
@@ -607,6 +655,7 @@ getOzFirebase().then(({auth, authApi}) => {
   authApi.onAuthStateChanged(auth, user => {
     const uid=user?.uid||null;
     if(uid!==ozActorUid){
+      if(ozShareDialog?.open)ozShareDialog.close();
       ozActorUid=uid;window.ozChatStorageKey=uid?'oz-chats:'+uid:'beitMidrashChats';try{state.chats=JSON.parse(localStorage.getItem(window.ozChatStorageKey)||'[]')}catch{state.chats=[]}state.activeChatId=null;$("#chatInput").value="";$(".chat-hint").textContent="";window.ozChatRetryId=null;renderChat();renderHistory();
       state.files=state.files.filter(x=>!x.cloudUid||x.cloudUid===uid);closeDoc();
       chatSelectedFiles.clear();chatLocalFiles.clear();showChatAttachments();ozFiles=[];oz('File').value='';ozList();oz('Original').value='';oz('Result').value='';
@@ -857,7 +906,12 @@ $("#chatForm").onsubmit = async event => {
   const selected=[...chatSelectedFiles.values()];
   const attached=selected.map(item=>item.file??new File([item.text??""],item.name,{type:"text/plain"}));
   attached.push(...chatLocalFiles.values());
-  const mode=$("#studyMode").selectedOptions[0]?.textContent??"לימוד";
+  const modeSelect=$("#studyMode"), mode=modeSelect.value;
+  const lastAnswered=chat.messages.slice(0,-1).at(-1);
+  const priorOffer=ozOffersByMessage.get(lastAnswered);
+  const intent=turn.ozIntent??ozChatIntent(text,mode,attached.length>0,priorOffer);
+  turn.ozIntent=intent;
+  if(["write","edit","debate"].includes(mode))modeSelect.value="short";
   const memory=(localStorage.getItem("beitMidrashMemory")||"").slice(0,4000);
   const searchPrivate=ozSearchRequest.checked;
   window.ozLiveChatTurn=turn.id;
@@ -884,19 +938,30 @@ $("#chatForm").onsubmit = async event => {
     const {auth}=await getOzFirebase();
     if(!belongs()||auth.currentUser?.uid!==actor)throw Error("החשבון השתנה.");
     if(!auth.currentUser?.emailVerified)throw Error("כדי להשתמש בעוזר, אמתו את כתובת הדוא״ל דרך החשבון שלי.");
-    const context={מצב:mode,העדפות_משתמש:memory,שאלה:text};
+    const goals={
+      short:"ענה ישירות ובקצרה, עד 120 מילים, ושאל לכל היותר שאלת הבהרה אחת שמשנה את התשובה. בהלכה מעשית תן את ההבחנה שמכריעה בפועל ואל תאריך בדרשה.",
+      review:"תן הערה קצרה על החומר המצורף, עד 120 מילים. אל תשכתב את החבורה ואל תייצר חבורה ללא בחירה נוספת. אמור אם לא נקרא תוכן.",
+      write:"כתוב חבורה מסודרת לפי הבקשה; כשחסר נושא או מקור הכרחי שאל שאלה ממוקדת.",
+      edit:"ערוך לשונית את הטקסט שסופק; אל תשנה טענות, מקורות או מסקנות. אם אין טקסט, בקש אותו.",
+      expand:"הרחב בעיון את השאלה האחרונה שיש אליה זיקה, עם קושיה, תירוץ ונפקא מינה כשהם מועילים."
+    };
+    const context={מצב:modeSelect.querySelector(`option[value="${mode}"]`)?.textContent||'שאלה קצרה',העדפות_משתמש:memory,שאלה:text};
     const evidence=await ozVerifiedSourcesForChat(text,actor,selected,searchPrivate);
     if(!belongs())return;
     const attachmentParts=await ozParts(attached);
     if(!belongs())return;
     const contents=[...history,{role:"user",parts:[{text:ozSourceMessage(context,evidence)},...attachmentParts]}];
-    const response=await ozFirebaseGenerate("gemini-3.5-flash-lite",contents,{maxOutputTokens:4096},ozChatSystemInstruction,actor);
+    const response=await ozFirebaseGenerate("gemini-3.5-flash-lite",contents,{maxOutputTokens:["short","review"].includes(intent)?900:4096},ozChatSystemInstruction+"\nמטרת המענה: "+goals[intent],actor);
     const raw=response.candidates?.[0]?.content?.parts?.filter(part=>!part.thought).map(part=>part.text||"").join("").trim();
     if(!belongs())return;
     if(!raw)throw Error("לא התקבלה תשובה.");
     turn.delivery="sent";
     const answer=safeOzChatAnswer(raw);
-    chat.messages.push({id:crypto.randomUUID(),role:"assistant",text:answer,createdAt:Date.now(),evidence});
+    const message={id:crypto.randomUUID(),role:"assistant",text:answer,createdAt:Date.now(),evidence};
+    if(intent==="write"||intent==="edit")message.ozDraft=true;
+    if(intent==="review")ozOffersByMessage.set(message,"edit");
+    if(intent==="short"&&answer.split(/\s+/u).length>=25&&!/[?？]\s*$/u.test(answer))ozOffersByMessage.set(message,"write");
+    chat.messages.push(message);
     chat.updated=Date.now();
     saveChats();
     if(currentChat()===chat){renderChat();hint.textContent="התשובה נשמרה במכשיר."}
