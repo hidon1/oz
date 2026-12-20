@@ -1,0 +1,29 @@
+.oz-dialog.oz-forum{width:min(100% - 24px,750px);max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;direction:rtl;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:19px;padding:0}
+.oz-forum::backdrop{background:#17201db3}
+.oz-forum-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:18px 20px;border-bottom:1px solid var(--line);background:var(--bg)}
+.oz-forum-head h2,.oz-forum-head p,.oz-forum h3{margin:0}
+.oz-forum-head small,.oz-forum-head p,.oz-forum-meta,.oz-forum-form small{color:var(--muted)}
+.oz-forum-head p{font-size:.92em}
+.oz-forum-main{display:grid;gap:13px;padding:16px 20px}
+.oz-forum-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.oz-forum button{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:7px 12px;min-height:44px;cursor:pointer}
+.oz-forum button:hover:not(:disabled){background:var(--bg)}
+.oz-forum button.oz-forum-primary{background:#315d50;color:white;border-color:#315d50;font-weight:700}
+.oz-forum button.oz-forum-primary:hover:not(:disabled){background:#254c40}
+.oz-forum :focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.oz-forum button:disabled{opacity:.6;cursor:not-allowed}
+.oz-forum-notice{font-size:.88em;margin:0;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:10px 12px;line-height:1.5}
+.oz-forum-topics,.oz-forum-replies{display:grid;gap:8px;padding:0;margin:0;list-style:none}
+.oz-forum-topics li,.oz-forum-post{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;overflow-wrap:anywhere}
+.oz-forum button.oz-forum-topic{color:var(--ink);display:block;width:100%;border:0;background:transparent;text-align:start;padding:2px;overflow-wrap:anywhere;font-weight:700}
+.oz-forum-meta{font-size:.82em;margin:2px 0}
+.oz-forum-copy{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
+.oz-forum-form{display:grid;gap:10px}
+.oz-forum-form label{display:grid;gap:4px}
+.oz-forum-form input,.oz-forum-form textarea{width:100%;min-width:0;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit}
+.oz-forum-form textarea{resize:vertical}
+.oz-forum-form button{justify-self:start}
+.oz-forum-empty,.oz-forum-feedback,.oz-forum-status{color:var(--muted);margin:0}
+.oz-forum-feedback:empty,.oz-forum-status:empty{display:none}
+.oz-forum-status{padding:0 20px 14px;font-weight:600}
+@media(max-width:520px){.oz-forum-head,.oz-forum-main{padding:12px}.oz-forum-status{padding:0 12px 12px}}

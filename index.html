@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7f9">
-  <title>בית המדרש — סביבת לימוד</title>
+  <title>החבורה — סביבת לימוד</title>
   <style>
     :root{--bg:#f5f2eb;--paper:#fffefa;--ink:#242722;--muted:#777b72;--line:#e7e4dc;--green:#315c48;--green2:#e7eee8;--gold:#b28b4b;--shadow:0 12px 36px #2433260d;--scale:1}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Noto Sans Hebrew",sans-serif;font-size:calc(16px * var(--scale));line-height:1.55}
@@ -37,18 +37,20 @@ button{max-width:100%}.modal-head{display:flex;flex-wrap:wrap;align-items:center
 .chat-attachments{display:flex;flex-wrap:wrap;gap:6px;padding:7px 12px;position:relative}.chat-attachments .select-btn{font-size:12px;padding:6px 9px;min-height:30px}.chat-attached-list{display:flex;flex-wrap:wrap;gap:5px;width:100%}.chat-attachment-chip{border:1px solid var(--line);border-radius:9px;padding:4px 7px;font-size:12px}.chat-attachment-chip button{border:0;background:none;color:inherit;cursor:pointer}.chat-library-picker{position:absolute;bottom:100%;right:8px;left:8px;max-height:220px;overflow:auto;z-index:12;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:5px}</style>
   <link rel="stylesheet" href="./oz-responsive.css">
   <link rel="stylesheet" href="./oz-design.css?v=cloud-library-2">
+  <link rel="stylesheet" href="./oz-forum.css?v=1">
   <link rel="stylesheet" href="./oz-chav-editor.css?v=1">
 </head>
 <body>
   <div class="app">
     <aside>
-      <div class="brand"><div class="brand-mark">📖</div><div class="brand-copy"><strong>בית המדרש</strong><small>סביבת לימוד אישית</small></div></div>
+      <div class="brand"><div class="brand-mark">📖</div><div class="brand-copy"><strong>החבורה</strong><small>סביבת לימוד אישית</small></div></div>
       <div class="aside-bottom"><div class="profile"><div class="avatar">א</div><div class="profile-copy"><b>החשבון שלי</b><small>מצב מקומי</small></div></div>
       </div>
     </aside>
     <main>
       <div class="topbar"><div style="display:flex;align-items:center;gap:12px"><div class="menu-wrap"><button class="hamburger" id="hamburgerBtn" aria-controls="menuPop" aria-label="פתיחת תפריט" aria-expanded="false">☰</button><nav class="menu-pop oz-grouped-menu" id="menuPop" aria-label="תפריט ראשי">
           <button class="oz-menu-item" type="button" data-oz-nav="home">דף הבית</button>
+          <button class="oz-menu-item" type="button" id="ozForumButton">פורום לימוד</button>
           <details><summary>ספרייה ומקורות</summary><div class="oz-menu-actions">
             <button class="oz-menu-item" type="button" data-oz-nav="library">הספרייה שלי</button>
             <button class="oz-menu-item" type="button" data-oz-nav="search">חיפוש בספרייה</button>
@@ -931,6 +933,19 @@ ozLibrarySearch.innerHTML='<input type="search" aria-label="חיפוש בספר�
 $("#ozViewSearch").append(ozLibrarySearch);
 ozLibrarySearch.onsubmit=e=>{e.preventDefault();void ozFindInLibrary(ozLibrarySearch.querySelector("input").value)};
 window.addEventListener("online",()=>void runOzSync());
+const ozForumButton=$("#ozForumButton");
+let ozForumLoader;
+ozForumButton.onclick=async()=>{
+  setOzMenu(false,true);
+  try{
+    const forum=await (ozForumLoader??=import("./oz-forum.js?v=1").then(({mountOzForum})=>mountOzForum({
+      getSession:getOzFirebase,
+      getFirestore:()=>ozSdk("firestore"),
+      requestAccount:()=>ozAccount.click()
+    })).catch(error=>{ozForumLoader=null;throw error}));
+    await forum.open();
+  }catch{toast("לא ניתן לפתוח את פורום הלימוד כרגע.")}
+};
 
 </script>
 <script defer src="./oz-chav-editor.js?v=1"></script>
