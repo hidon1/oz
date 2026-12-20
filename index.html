@@ -348,15 +348,14 @@ function ozChatStatus(row,chat,message){
  return hasFiles?"review":"short";
 }
     const ozOffersByMessage=new WeakMap();
-    const ozDraftAnswers=new WeakSet();
     function ozChatAction(row,c,m){
-      const action=ozDraftAnswers.has(m)?"editor":ozOffersByMessage.get(m);
+      const action=m.ozDraft===true?"editor":ozOffersByMessage.get(m);
       if(!action||c.messages.at(-1)!==m)return;
       const b=document.createElement("button");b.type="button";b.className="text-btn";
-      b.textContent={expand:"הרחב את העיון",edit:"עריכה לשונית",write:"פתח כחבורה",editor:"פתח בעורך / PDF"}[action];
+      b.textContent={expand:"הרחב את העיון",edit:"עריכה לשונית",write:"לכתוב חבורה על זה?",editor:"פתח בעורך / PDF"}[action];
       b.onclick=()=>{
         if(currentChat()!==c||c.messages.at(-1)!==m||window.ozLiveChatTurn)return;
-        if(action==="editor"){void editDocument(null,m.text);return;}
+        if(action==="editor"){window.ozOpenChatDraft?.(m.text);return;}
         const input=$("#chatInput");if(input.value.trim()){toast("יש טיוטה בתיבת ההקלדה.");return;}
         input.value="כן";$("#chatForm").requestSubmit();
       };
@@ -562,8 +561,9 @@ $('#libUpload').onclick=()=>$('#fileInput').click();
 $('#libAI').onclick=()=>{openChat();$('#studyMode').value='write';$('#chatInput').value='עזור לי לכתוב חבורה בנושא '};
 $('#editDoc').onclick=()=>editDocument(state.currentDoc);
  $('#deleteDoc').onclick=async()=>{const item=state.currentDoc;if(!item||!confirm(item.cloudUid?'למחוק את הקובץ מהמכשיר ומהענן?':'למחוק את הקובץ מהמכשיר?'))return;try{await ozRemove(item);closeDoc();toast(item.cloudUid?'נמחק מהמכשיר. השינוי יסתנכרן לענן.':'הקובץ הוסר מהמכשיר.')}catch(error){toast(ozCloudError(error))}};
-$('#saveAnswer').onclick=()=>{const m=currentChat()?.messages.filter(m=>m.role==='assistant').at(-1);if(!m)return toast('אין תשובה לשמירה');state.currentDoc=null;editDocument(null,m.text)};
-$('#useDoc').onclick=()=>{const f=state.currentDoc;if(!f?.text)return toast('פתח תחילה חבורה עם טקסט');$('#studyMode').value='edit';chatSelectedFiles.set(f.id,f);showChatAttachments();$('#chatInput').value='עיין בחבורה '+f.name+' והצע דיוקים'};
+window.ozOpenChatDraft=text=>{if(!window.ozChavEditor)return toast('עורך החבורות עדיין נטען. נסה שוב.');closeChat();state.currentDoc=null;void editDocument(null,text)};
+$('#saveAnswer').onclick=()=>{const m=currentChat()?.messages.filter(m=>m.role==='assistant').at(-1);if(!m)return toast('אין תשובה לשמירה');window.ozOpenChatDraft(m.text)};
+$('#useDoc').onclick=()=>{const f=state.currentDoc;if(!f?.text)return toast('פתח תחילה חבורה עם טקסט');$('#studyMode').value='short';chatSelectedFiles.set(f.id,f);showChatAttachments();$('#chatInput').value='עיין בחבורה '+f.name+' והצע דיוקים'};
 $('#readBtn').onclick=()=>{const m=currentChat()?.messages.filter(m=>m.role==='assistant').at(-1);if(m)speak(m.text)};
 $('#voiceBtn').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return toast('זיהוי דיבור אינו נתמך בדפדפן הזה');const r=new R();r.lang='he-IL';r.onresult=e=>{$('#chatInput').value=e.results[0][0].transcript;$('#studyMode').value='voice';$('#chatForm').requestSubmit()};r.onerror=e=>toast('שגיאת מיקרופון: '+e.error);try{r.start()}catch(e){toast(e.message)}};
 
@@ -934,9 +934,9 @@ $("#chatForm").onsubmit = async event => {
     turn.delivery="sent";
     const answer=safeOzChatAnswer(raw);
     const message={id:crypto.randomUUID(),role:"assistant",text:answer,createdAt:Date.now(),evidence};
-    if(intent==="write"||intent==="edit")ozDraftAnswers.add(message);
+    if(intent==="write"||intent==="edit")message.ozDraft=true;
     if(intent==="review")ozOffersByMessage.set(message,"edit");
-    if(intent==="short"&&answer.split(/\s+/u).length>=34&&!answer.endsWith("?"))ozOffersByMessage.set(message,"expand");
+    if(intent==="short"&&answer.split(/\s+/u).length>=25&&!/[?？]\s*$/u.test(answer))ozOffersByMessage.set(message,"write");
     chat.messages.push(message);
     chat.updated=Date.now();
     saveChats();
